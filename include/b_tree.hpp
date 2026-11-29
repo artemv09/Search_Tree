@@ -1,7 +1,6 @@
 #ifndef B_TREE_
 #define B_TREE_
 
-#include <ostream>
 #include <vector>
 #include <cstddef>
 #include <functional>
@@ -11,7 +10,6 @@
 #include <stdexcept>
 #include <utility>
 
-#include "input.hpp"
 #include "tree_graphviz.hpp"
 
 
@@ -49,7 +47,7 @@ class B_Tree
         std::size_t t;
         Compare comp_;
 
-        void split_child(Node& parent, std::size_t child_index); //инвариант что parents не полный
+        void split_child(Node& parent, std::size_t child_index); // The parent must have room for another key
 
         [[nodiscard]] bool insert_not_full(Node& node, const Type_Val& val);
 
@@ -83,8 +81,6 @@ class B_Tree
         B_Tree& operator=(B_Tree&& other);    
 
 
-        [[nodiscard]] bool execution_command(const input::Parsed_Command& command, std::ostream& results);
-
         void insert(Type_Val val);
 
         [[nodiscard]] std::size_t range_count(const Type_Val& l, const Type_Val& r) const;
@@ -100,45 +96,6 @@ class B_Tree
             graphiviz::draw_b_tree(root_.get());
         }
 };
-
-template <typename Type_Val, typename Compare>
-[[nodiscard]] bool B_Tree<Type_Val, Compare>::execution_command(const input::Parsed_Command& command, std::ostream& results)
-{
-    switch (command.type)
-    {
-        case(input::Command::Insert):
-        {
-            insert(Type_Val(command.argument));
-            return true;
-        }
-        case(input::Command::RangeCount):
-        {
-            results << range_count(Type_Val(command.argument), Type_Val(command.right_bound));
-            break;
-        }
-        case(input::Command::Select):
-        {
-            const std::optional<Type_Val> value = select(command.index_one_based);
-            if (!value)
-            {
-                return false;
-            }
-            results << *value;
-            break;
-        }
-        case(input::Command::CountLess):
-        {
-            results << count_less(Type_Val(command.argument));
-            break;
-        }
-        default:
-        {
-            throw std::invalid_argument("неизвестный тип команды");
-        }
-    }
-
-    return true;
-}
 
 template <typename Type_Val, typename Compare>
 void B_Tree<Type_Val, Compare>::insert(Type_Val val)
@@ -168,17 +125,7 @@ void B_Tree<Type_Val, Compare>::insert(Type_Val val)
 template <typename Type_Val, typename Compare>
 [[nodiscard]] std::size_t B_Tree<Type_Val, Compare>::range_count(const Type_Val& l, const Type_Val& r) const
 {
-    if (comp_(r, l))
-    {
-        throw std::invalid_argument("обратный диапазон");
-    }
-
-    if (root_ == nullptr)
-    {
-        return 0;
-    }
-
-    if (!comp_(l, r))
+    if (!comp_(l, r) || root_ == nullptr)
     {
         return 0;
     }
@@ -222,7 +169,7 @@ template <typename Type_Val, typename Compare>
         node = node -> children_.at(key_index).get();
     }
 
-    return node -> value_.at(i - 1); //дошли до листа
+    return node -> value_.at(i - 1); // Reached a leaf
 }
 
 template <typename Type_Val, typename Compare>
@@ -260,11 +207,11 @@ template <typename Type_Val, typename Compare>
     const auto position = std::lower_bound(node -> value_.begin(), node -> value_.end(), x, comp_);
     count_min_ell += static_cast<std::size_t>(position - node -> value_.begin());
 
-    return count_min_ell; //дошли до листа
+    return count_min_ell; // Reached a leaf
 }
 
 template <typename Type_Val, typename Compare>
-void B_Tree<Type_Val, Compare>::split_child(Node& parent, std::size_t child_index) //инвариант что parents не полный
+void B_Tree<Type_Val, Compare>::split_child(Node& parent, std::size_t child_index) // The parent must have room for another key
 {
     Node* node_child = parent.children_.at(child_index).get();
 
@@ -383,7 +330,7 @@ std::size_t B_Tree<Type_Val, Compare>::count_less_equal(Type_Val x) const
     const auto position = std::upper_bound(node -> value_.begin(), node -> value_.end(), x, comp_);
     count_min_ell += static_cast<std::size_t>(position - node -> value_.begin());
 
-    return count_min_ell; //дошли до листа
+    return count_min_ell; // Reached a leaf
 }
 
 template <typename Type_Val, typename Compare>

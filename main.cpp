@@ -33,5 +33,6 @@ int main()
         b.insert(i);
     }
     b.draw();
+    
     return 0;
 }

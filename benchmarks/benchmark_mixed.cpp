@@ -1,3 +1,4 @@
+#include <CLI/CLI.hpp>
 #include <benchmark/benchmark.h>
 
 #include <algorithm>
@@ -21,9 +22,22 @@
 
 namespace {
 
-// Порядок ключей и вид запроса задаются независимо от доли вставок.
-enum class Pattern { Increasing, Decreasing, Random };
-enum class Query { Select, CountLess, RangeNarrow, RangeWide, InsertOnly };
+// Key order and query type are independent of the insertion percentage
+enum class Pattern 
+{ 
+    Increasing, 
+    Decreasing, 
+    Random 
+};
+
+enum class Query 
+{ 
+    Select, 
+    CountLess, 
+    RangeNarrow,
+    RangeWide,  
+    InsertOnly 
+};
 
 struct Configuration
 {
@@ -52,7 +66,7 @@ struct Workload
     std::uint64_t checksum = 0;
 };
 
-// Возвращает короткое имя паттерна для таблицы результатов.
+// Return the short pattern name used in the results table
 const char* pattern_name(Pattern pattern)
 {
     switch (pattern)
@@ -64,7 +78,7 @@ const char* pattern_name(Pattern pattern)
     throw std::invalid_argument("Неизвестный паттерн");
 }
 
-// Возвращает имя семейства запросов; чистые вставки не дублируются.
+// Return the query family name, with a single family for insert-only workloads
 const char* query_name(Query query)
 {
     switch (query)
@@ -78,11 +92,12 @@ const char* query_name(Query query)
     throw std::invalid_argument("Неизвестный запрос");
 }
 
-// Создаёт ключи вставок. В отдельной серии каждый ключ повторяется дважды.
+// Generate insertion keys in pairs for the duplicates suite and individually for other suites
 std::vector<int> make_keys(const Configuration& config, std::size_t insertions)
 {
     const std::size_t unique = config.duplicates ? (insertions + 1) / 2 : insertions;
     std::vector<int> keys(insertions);
+    
     for (std::size_t i = 0; i < insertions; ++i)
     {
         keys[i] = static_cast<int>(config.duplicates ? i / 2 + 1 : i + 1);
@@ -102,7 +117,7 @@ std::vector<int> make_keys(const Configuration& config, std::size_t insertions)
     return keys;
 }
 
-// Задаёт точную долю вставок; первая команда всегда вставляет первый ключ.
+// Preserve the exact insertion percentage and always insert the first key before any query
 std::vector<int> make_operation_order(const Configuration& config, std::size_t insertions)
 {
     std::vector<int> order(config.operations, 0);
@@ -112,8 +127,6 @@ std::vector<int> make_operation_order(const Configuration& config, std::size_t i
     return order;
 }
 
-// Готовит команды и эталонные ответы по текущему отсортированному множеству.
-// Весь этот код выполняется до включения таймера Google Benchmark.
 Workload make_workload(const Configuration& config)
 {
     if (config.operations == 0 || config.operations > 1000000 ||
@@ -183,7 +196,6 @@ Workload make_workload(const Configuration& config)
     return result;
 }
 
-// Создаёт пустой контейнер; степень передаётся только B-дереву.
 template <typename Container>
 Container make_container(std::size_t degree)
 {
@@ -197,7 +209,7 @@ Container make_container(std::size_t degree)
     }
 }
 
-// Выполняет один запрос. Отсутствующий select считается ошибкой, а не нулём.
+// Run one query and report an error if select returns no value
 template <typename Container>
 std::uint64_t execute_query(const Container& container, const Command& command, Query query)
 {
@@ -220,7 +232,7 @@ std::uint64_t execute_query(const Container& container, const Command& command, 
     throw std::logic_error("Неизвестный запрос");
 }
 
-// До замера сверяет каждый ответ и изменение размера с независимым эталоном.
+// Check each answer and size change against an independent reference before timing
 template <typename Container>
 void validate_workload(const Workload& workload, Query query, std::size_t degree)
 {
@@ -256,8 +268,8 @@ void validate_workload(const Workload& workload, Query query, std::size_t degree
     }
 }
 
-// Измеряет полный проход команд. Создание и удаление контейнера исключены.
-// Таймер включает диспетчеризацию команд, вызовы методов и контрольную сумму.
+// Time a full pass over the commands, excluding container construction and destruction
+// Timing includes command dispatch, method calls and checksum calculation
 template <typename Container>
 void benchmark_workload(benchmark::State& state, const Configuration& config,
                         std::size_t degree, Workload& workload)
@@ -304,7 +316,7 @@ void benchmark_workload(benchmark::State& state, const Configuration& config,
             state.PauseTiming();
             valid = checksum == workload.checksum && container.size() == workload.ordered.size();
         }
-        // Контейнер уже уничтожен при остановленном таймере.
+        // The container has been destroyed while the timer was paused
         state.ResumeTiming();
         if (!valid)
         {
@@ -328,7 +340,7 @@ void benchmark_workload(benchmark::State& state, const Configuration& config,
     state.SetLabel("time_per_sequence; initial_U=0; checksum=" + std::to_string(workload.checksum));
 }
 
-// Регистрирует один класс или проверяет его без проведения измерений.
+// Register a benchmark for one container type or validate it without timing
 template <typename Container>
 void register_container(const std::string& name, const Configuration& config,
                         std::size_t degree, const std::shared_ptr<Workload>& workload,
@@ -350,7 +362,7 @@ void register_container(const std::string& name, const Configuration& config,
         })->Unit(benchmark::kMillisecond)->UseRealTime();
 }
 
-// Подключает все четыре реализации и шесть степеней B-дерева к одной нагрузке.
+// Use the same workload for all four implementations, including six B-tree degrees
 void register_configuration(const std::string& suite, const Configuration& config, bool check_only)
 {
     const std::string name = suite + "/" + pattern_name(config.pattern) + "/" +
@@ -370,7 +382,7 @@ void register_configuration(const std::string& suite, const Configuration& confi
     }
 }
 
-// Выбирает основную или дополнительную серию. Дополнительные серии запускаются явно.
+// Select the main suite by default or an additional suite when explicitly requested
 std::size_t register_suite(const std::string& suite, bool check_only)
 {
     std::vector<std::size_t> sizes = {10000};
@@ -429,7 +441,7 @@ std::size_t register_suite(const std::string& suite, bool check_only)
     return count;
 }
 
-// Добавляет значение параметра по умолчанию, сохраняя явные настройки пользователя.
+// Add the default value only if the user omitted the option
 void add_default(std::vector<std::string>& arguments, const std::string& flag, const std::string& value)
 {
     for (const auto& argument : arguments)
@@ -444,69 +456,56 @@ void add_default(std::vector<std::string>& arguments, const std::string& flag, c
 
 } // namespace
 
-// Разбирает параметры серии и передаёт стандартные флаги измерений Google Benchmark.
+// Parse the suite options and forward the standard benchmark flags to Google Benchmark
 int main(int argc, char** argv)
+try
 {
-    try
+    std::string suite = "main";
+    bool check_only = false;
+    CLI::App app;
+    app.set_help_flag(); // Forward --help to Google Benchmark
+    app.allow_extras();
+    app.add_option("--mixed_suite", suite)->take_last();
+    app.add_flag("--mixed_check_only", check_only);
+    app.parse(argc, argv);
+
+    if (check_only)
     {
-        std::string suite = "main";
-        bool check_only = false;
-        std::vector<std::string> arguments = {argv[0]};
-
-        for (int i = 1; i < argc; ++i)
-        {
-            const std::string argument = argv[i];
-            if (argument.starts_with("--mixed_suite="))
-            {
-                suite = argument.substr(std::string("--mixed_suite=").size());
-            }
-            else if (argument == "--mixed_check_only")
-            {
-                check_only = true;
-            }
-            else
-            {
-                arguments.push_back(argument);
-            }
-        }
-
-        if (check_only)
-        {
-            const auto count = register_suite(suite, true);
-            std::cout << "Проверено конфигураций: " << count << '\n';
-            return 0;
-        }
-
-        add_default(arguments, "--benchmark_repetitions", "7");
-        add_default(arguments, "--benchmark_min_time", "0.05");
-        add_default(arguments, "--benchmark_enable_random_interleaving", "true");
-
-        std::vector<char*> pointers;
-        for (auto& argument : arguments)
-        {
-            pointers.push_back(argument.data());
-        }
-
-        int benchmark_argc = static_cast<int>(pointers.size());
-        pointers.push_back(nullptr);
-        benchmark::Initialize(&benchmark_argc, pointers.data());
-
-        if (benchmark::ReportUnrecognizedArguments(benchmark_argc, pointers.data()))
-        {
-            return 1;
-        }
-
-        register_suite(suite, false);
-
-        benchmark::AddCustomContext("mixed_suite", suite);
-        benchmark::AddCustomContext("measurement", "empty container; time per Q commands; destruction excluded");
-        benchmark::RunSpecifiedBenchmarks();
-        benchmark::Shutdown();
+        const auto count = register_suite(suite, true);
+        std::cout << "Проверено конфигураций: " << count << '\n';
+        return 0;
     }
-    catch (const std::exception& error)
+
+    auto arguments = app.remaining();
+    add_default(arguments, "--benchmark_repetitions", "7");
+    add_default(arguments, "--benchmark_min_time", "0.05");
+    add_default(arguments, "--benchmark_enable_random_interleaving", "true");
+
+    std::vector<char*> pointers = {argv[0]};
+    for (auto& argument : arguments)
     {
-        std::cerr << error.what() << '\n';
+        pointers.push_back(argument.data());
+    }
+
+    int benchmark_argc = static_cast<int>(pointers.size());
+    pointers.push_back(nullptr);
+    benchmark::Initialize(&benchmark_argc, pointers.data());
+
+    if (benchmark::ReportUnrecognizedArguments(benchmark_argc, pointers.data()))
+    {
         return 1;
     }
+
+    register_suite(suite, false);
+
+    benchmark::AddCustomContext("mixed_suite", suite);
+    benchmark::AddCustomContext("measurement", "empty container; time per Q commands; destruction excluded");
+    benchmark::RunSpecifiedBenchmarks();
+    benchmark::Shutdown();
     return 0;
+}
+catch (const std::exception& error)
+{
+    std::cerr << error.what() << '\n';
+    return 1;
 }

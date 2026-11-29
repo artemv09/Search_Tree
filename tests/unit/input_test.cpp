@@ -131,7 +131,7 @@ TEST(InputTest, Invalid_Number)
 
 TEST(InputTest, Integer_Overflow)
 {
-    // Приписанный ноль делает число больше максимального int.
+    // Appending a zero makes the value exceed the maximum int
     std::istringstream commands("k " + std::to_string(std::numeric_limits<int>::max()) + "0");
     std::ostringstream errors;
     input::Parsed_Command command;

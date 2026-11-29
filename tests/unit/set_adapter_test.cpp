@@ -2,7 +2,6 @@
 #include <functional>
 #include <initializer_list>
 #include <optional>
-#include <stdexcept>
 
 #include "set_adapter.hpp"
 
@@ -90,10 +89,10 @@ TEST(SetAdapterTest, Range_Bounds)
 TEST(SetAdapterTest, Reverse_Range)
 {
     search_tools::Set_Adapter<int> container;
-    EXPECT_THROW((void)container.range_count(10, 5), std::invalid_argument);
+    EXPECT_EQ(container.range_count(10, 5), 0u);
 
     container.insert(2);
-    EXPECT_THROW((void)container.range_count(10, 5), std::invalid_argument);
+    EXPECT_EQ(container.range_count(10, 5), 0u);
 }
 
 TEST(SetAdapterTest, Descending_Order)
@@ -108,7 +107,7 @@ TEST(SetAdapterTest, Descending_Order)
     EXPECT_EQ(container.select(2), std::optional<int>{2});
     EXPECT_EQ(container.select(3), std::optional<int>{-1});
     EXPECT_EQ(container.select(4), std::nullopt);
-    // В порядке greater раньше x находятся ключи, численно большие x.
+    // With std::greater, keys larger than x come before x
     EXPECT_EQ(container.count_less(9), 0u);
     EXPECT_EQ(container.count_less(8), 0u);
     EXPECT_EQ(container.count_less(2), 1u);
@@ -118,5 +117,5 @@ TEST(SetAdapterTest, Descending_Order)
     EXPECT_EQ(container.range_count(8, 2), 1u);
     EXPECT_EQ(container.range_count(2, 2), 0u);
     
-    EXPECT_THROW((void)container.range_count(-1, 8), std::invalid_argument);
+    EXPECT_EQ(container.range_count(-1, 8), 0u);
 }

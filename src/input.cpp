@@ -63,12 +63,12 @@ void read_argument(std::istream& stream, std::string& token, const char* name)
 }
 
 template <typename Integer>
-Integer parse_integer(std::string_view token, const char* name) //преобразовать строку в число
+Integer parse_integer(std::string_view token, const char* name) // Parse the token as an integer
 {
     if (!token.empty() && token.front() == '+') 
     {
         token.remove_prefix(1);
-        if (!token.empty() && (token.front() == '+' || token.front() == '-')) //если два минуса или два плюса
+        if (!token.empty() && (token.front() == '+' || token.front() == '-')) // Reject a second sign after the leading plus
         {
             throw std::runtime_error(std::string("аргумент ") + name + ": неверная запись целого числа");
         }
@@ -112,7 +112,7 @@ void report_error(std::ostream& errors, std::size_t command_number, const char* 
                                        Parsed_Command& output,
                                        std::ostream& errors,
                                        std::size_t command_number
-                                       ) noexcept //возвращаем output
+                                       ) noexcept // Store the parsed command in output
 {
     try 
     {

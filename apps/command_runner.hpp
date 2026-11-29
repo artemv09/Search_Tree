@@ -12,8 +12,46 @@
 namespace search_tree_apps {
 
 template <typename Container>
-int run_commands(Container& container, std::istream& commands,
-                 std::ostream& results, std::ostream& errors)
+[[nodiscard]] bool execution_command(Container& container, const input::Parsed_Command& command,
+                                     std::ostream& results)
+{
+    using Key = typename decltype(container.select(command.index_one_based))::value_type;
+
+    switch (command.type)
+    {
+        case input::Command::Insert:
+            container.insert(Key(command.argument));
+            return true;
+        case input::Command::RangeCount:
+            results << container.range_count(Key(command.argument), Key(command.right_bound));
+            break;
+        case input::Command::Select:
+        {
+            const auto value = container.select(command.index_one_based);
+            if (!value)
+            {
+                return false;
+            }
+            results << *value;
+            break;
+        }
+        case input::Command::CountLess:
+            results << container.count_less(Key(command.argument));
+            break;
+        default:
+            throw std::invalid_argument("unknown command type");
+    }
+
+    results << '\n';
+    if (!results)
+    {
+        throw std::runtime_error("failed to write command result");
+    }
+    return true;
+}
+
+template <typename Container>
+int run_commands(Container& container, std::istream& commands, std::ostream& results, std::ostream& errors)
 {
     for (std::size_t command_number = 1; ; ++command_number)
     {
@@ -36,14 +74,9 @@ int run_commands(Container& container, std::istream& commands,
                 return EXIT_FAILURE;
             }
 
-            if (!container.execution_command(command, results))
+            if (!execution_command(container, command, results))
             {
                 throw std::runtime_error("не удалось выполнить команду");
-            }
-
-            if (command.type != input::Command::Insert)
-            {
-                results << '\n';
             }
         }
 

@@ -47,7 +47,7 @@ void report_error(std::ostream& errors, std::size_t command_number, const char* 
 [[nodiscard]] Read_Status read_command(std::istream& stream,
                                             Parsed_Command& output,
                                             std::ostream& errors,
-                                            std::size_t command_number) noexcept; //возвращаем output
+                                            std::size_t command_number) noexcept; // Store the parsed command in output
 
 } // namespace input
 

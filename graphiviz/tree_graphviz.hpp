@@ -41,8 +41,7 @@ inline std::string escape_html(const std::string& text)
     return result;
 }
 
-inline void render_svg(const std::filesystem::path& dot_path,
-                       const std::filesystem::path& svg_path)
+inline void render_svg(const std::filesystem::path& dot_path, const std::filesystem::path& svg_path)
 {
     std::string executable = "dot";
     std::string format = "-Tsvg";
@@ -53,12 +52,10 @@ inline void render_svg(const std::filesystem::path& dot_path,
                          output_option.data(), output.data(), nullptr};
 
     pid_t process = 0;
-    const int error = ::posix_spawnp(&process, executable.c_str(), nullptr,
-                                    nullptr, arguments, ::environ);
+    const int error = ::posix_spawnp(&process, executable.c_str(), nullptr, nullptr, arguments, ::environ);
     if (error != 0)
     {
-        throw std::system_error(error, std::generic_category(),
-                                "Не удалось запустить Graphviz dot");
+        throw std::system_error(error, std::generic_category(), "Не удалось запустить Graphviz dot");
     }
 
     int status = 0;
@@ -165,9 +162,7 @@ void write_dot(const Node* root, std::ostream& out)
 }
 
 template <typename Node>
-std::filesystem::path draw_tree(
-    const Node* root,
-    const std::filesystem::path& output = "graphiviz/tree.svg")
+std::filesystem::path draw_tree(const Node* root, const std::filesystem::path& output = "graphiviz/tree.svg")
 {
     if (output.extension() != ".svg")
     {
@@ -288,9 +283,7 @@ void write_b_tree_dot(const Node* root, std::ostream& out)
 }
 
 template <typename Node>
-std::filesystem::path draw_b_tree(
-    const Node* root,
-    const std::filesystem::path& output = "graphiviz/b_tree.svg")
+std::filesystem::path draw_b_tree(const Node* root, const std::filesystem::path& output = "graphiviz/b_tree.svg")
 {
     if (output.extension() != ".svg")
     {

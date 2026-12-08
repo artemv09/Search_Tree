@@ -9,7 +9,8 @@
 
 #include "input.hpp"
 
-namespace search_tree_apps {
+namespace search_tree_apps
+{
 
 template <typename Container>
 [[nodiscard]] bool execution_command(Container& container, const input::Parsed_Command& command,
@@ -51,9 +52,10 @@ template <typename Container>
 }
 
 template <typename Container>
-int run_commands(Container& container, std::istream& commands, std::ostream& results, std::ostream& errors)
+int run_commands(Container& container, std::istream& commands, std::ostream& results,
+                 std::ostream& errors)
 {
-    for (std::size_t command_number = 1; ; ++command_number)
+    for (std::size_t command_number = 1;; ++command_number)
     {
         try
         {
@@ -88,12 +90,11 @@ int run_commands(Container& container, std::istream& commands, std::ostream& res
     }
 }
 
-template <typename Container>
-int run_commands(Container& container)
+template <typename Container> int run_commands(Container& container)
 {
     return run_commands(container, std::cin, std::cout, std::cerr);
 }
 
-} //namespace search_tree_apps
+} // namespace search_tree_apps
 
 #endif

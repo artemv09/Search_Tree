@@ -20,23 +20,24 @@
 #include "sorted_vector.hpp"
 #include "threaded_avl_tree.hpp"
 
-namespace {
+namespace
+{
 
 // Key order and query type are independent of the insertion percentage
-enum class Pattern 
-{ 
-    Increasing, 
-    Decreasing, 
-    Random 
+enum class Pattern
+{
+    Increasing,
+    Decreasing,
+    Random
 };
 
-enum class Query 
-{ 
-    Select, 
-    CountLess, 
+enum class Query
+{
+    Select,
+    CountLess,
     RangeNarrow,
-    RangeWide,  
-    InsertOnly 
+    RangeWide,
+    InsertOnly
 };
 
 struct Configuration
@@ -71,9 +72,12 @@ const char* pattern_name(Pattern pattern)
 {
     switch (pattern)
     {
-        case Pattern::Increasing: return "Increasing";
-        case Pattern::Decreasing: return "Decreasing";
-        case Pattern::Random: return "Random";
+        case Pattern::Increasing:
+            return "Increasing";
+        case Pattern::Decreasing:
+            return "Decreasing";
+        case Pattern::Random:
+            return "Random";
     }
     throw std::invalid_argument("Неизвестный паттерн");
 }
@@ -83,11 +87,16 @@ const char* query_name(Query query)
 {
     switch (query)
     {
-        case Query::Select: return "Insert_Select";
-        case Query::CountLess: return "Insert_CountLess";
-        case Query::RangeNarrow: return "Insert_RangeNarrow";
-        case Query::RangeWide: return "Insert_RangeWide";
-        case Query::InsertOnly: return "InsertOnly";
+        case Query::Select:
+            return "Insert_Select";
+        case Query::CountLess:
+            return "Insert_CountLess";
+        case Query::RangeNarrow:
+            return "Insert_RangeNarrow";
+        case Query::RangeWide:
+            return "Insert_RangeWide";
+        case Query::InsertOnly:
+            return "InsertOnly";
     }
     throw std::invalid_argument("Неизвестный запрос");
 }
@@ -97,7 +106,7 @@ std::vector<int> make_keys(const Configuration& config, std::size_t insertions)
 {
     const std::size_t unique = config.duplicates ? (insertions + 1) / 2 : insertions;
     std::vector<int> keys(insertions);
-    
+
     for (std::size_t i = 0; i < insertions; ++i)
     {
         keys[i] = static_cast<int>(config.duplicates ? i / 2 + 1 : i + 1);
@@ -129,9 +138,8 @@ std::vector<int> make_operation_order(const Configuration& config, std::size_t i
 
 Workload make_workload(const Configuration& config)
 {
-    if (config.operations == 0 || config.operations > 1000000 ||
-        config.insert_percent < 1 || config.insert_percent > 100 ||
-        (config.operations * config.insert_percent) % 100 != 0)
+    if (config.operations == 0 || config.operations > 1000000 || config.insert_percent < 1 ||
+        config.insert_percent > 100 || (config.operations * config.insert_percent) % 100 != 0)
     {
         throw std::invalid_argument("Недопустимое число команд или доля вставок");
     }
@@ -152,8 +160,8 @@ Workload make_workload(const Configuration& config)
         if (command.insertion)
         {
             command.key = keys[next_key++];
-            const auto position = std::lower_bound(
-                result.ordered.begin(), result.ordered.end(), command.key);
+            const auto position =
+                std::lower_bound(result.ordered.begin(), result.ordered.end(), command.key);
             if (position == result.ordered.end() || *position != command.key)
             {
                 result.ordered.insert(position, command.key);
@@ -174,11 +182,10 @@ Workload make_workload(const Configuration& config)
                 command.key = result.ordered[index];
                 command.expected = index;
             }
-            else if (config.query == Query::RangeNarrow ||
-                     config.query == Query::RangeWide)
+            else if (config.query == Query::RangeNarrow || config.query == Query::RangeWide)
             {
-                const std::size_t width = size == 1 ? 0 :
-                    (config.query == Query::RangeNarrow ? 1 : size / 2);
+                const std::size_t width =
+                    size == 1 ? 0 : (config.query == Query::RangeNarrow ? 1 : size / 2);
                 std::uniform_int_distribution<std::size_t> start(0, size - width - 1);
                 const std::size_t left = start(generator);
                 command.key = result.ordered[left];
@@ -196,8 +203,7 @@ Workload make_workload(const Configuration& config)
     return result;
 }
 
-template <typename Container>
-Container make_container(std::size_t degree)
+template <typename Container> Container make_container(std::size_t degree)
 {
     if constexpr (std::is_same_v<Container, search_tools::B_Tree<int>>)
     {
@@ -224,10 +230,13 @@ std::uint64_t execute_query(const Container& container, const Command& command, 
             }
             return static_cast<std::uint64_t>(*value);
         }
-        case Query::CountLess: return container.count_less(command.key);
+        case Query::CountLess:
+            return container.count_less(command.key);
         case Query::RangeNarrow:
-        case Query::RangeWide: return container.range_count(command.key, command.right);
-        case Query::InsertOnly: break;
+        case Query::RangeWide:
+            return container.range_count(command.key, command.right);
+        case Query::InsertOnly:
+            break;
     }
     throw std::logic_error("Неизвестный запрос");
 }
@@ -271,8 +280,8 @@ void validate_workload(const Workload& workload, Query query, std::size_t degree
 // Time a full pass over the commands, excluding container construction and destruction
 // Timing includes command dispatch, method calls and checksum calculation
 template <typename Container>
-void benchmark_workload(benchmark::State& state, const Configuration& config,
-                        std::size_t degree, Workload& workload)
+void benchmark_workload(benchmark::State& state, const Configuration& config, std::size_t degree,
+                        Workload& workload)
 {
     try
     {
@@ -326,9 +335,9 @@ void benchmark_workload(benchmark::State& state, const Configuration& config,
     }
 
     state.SetItemsProcessed(state.iterations() * static_cast<std::int64_t>(config.operations));
-    state.counters["seconds_per_command"] = benchmark::Counter(
-        static_cast<double>(state.iterations()) * config.operations,
-        benchmark::Counter::kIsRate | benchmark::Counter::kInvert);
+    state.counters["seconds_per_command"] =
+        benchmark::Counter(static_cast<double>(state.iterations()) * config.operations,
+                           benchmark::Counter::kIsRate | benchmark::Counter::kInvert);
     state.counters["Q"] = static_cast<double>(config.operations);
     state.counters["insert_percent"] = config.insert_percent;
     state.counters["insert_attempts"] = static_cast<double>(workload.insertions);
@@ -336,15 +345,15 @@ void benchmark_workload(benchmark::State& state, const Configuration& config,
     state.counters["final_U"] = static_cast<double>(workload.ordered.size());
     state.counters["seed"] = config.seed;
     state.counters["t"] = static_cast<double>(degree);
-    state.counters["duplicate_attempts"] = static_cast<double>(workload.insertions - workload.ordered.size());
+    state.counters["duplicate_attempts"] =
+        static_cast<double>(workload.insertions - workload.ordered.size());
     state.SetLabel("time_per_sequence; initial_U=0; checksum=" + std::to_string(workload.checksum));
 }
 
 // Register a benchmark for one container type or validate it without timing
 template <typename Container>
-void register_container(const std::string& name, const Configuration& config,
-                        std::size_t degree, const std::shared_ptr<Workload>& workload,
-                        bool check_only)
+void register_container(const std::string& name, const Configuration& config, std::size_t degree,
+                        const std::shared_ptr<Workload>& workload, bool check_only)
 {
     if (check_only)
     {
@@ -355,30 +364,31 @@ void register_container(const std::string& name, const Configuration& config,
         validate_workload<Container>(*workload, config.query, degree);
         return;
     }
-    benchmark::RegisterBenchmark(name.c_str(),
-        [config, degree, workload](benchmark::State& state)
-        {
-            benchmark_workload<Container>(state, config, degree, *workload);
-        })->Unit(benchmark::kMillisecond)->UseRealTime();
+    benchmark::RegisterBenchmark(
+        name.c_str(), [config, degree, workload](benchmark::State& state)
+        { benchmark_workload<Container>(state, config, degree, *workload); })
+        ->Unit(benchmark::kMillisecond)
+        ->UseRealTime();
 }
 
 // Use the same workload for all four implementations, including six B-tree degrees
 void register_configuration(const std::string& suite, const Configuration& config, bool check_only)
 {
     const std::string name = suite + "/" + pattern_name(config.pattern) + "/" +
-        query_name(config.query) + "/Q:" + std::to_string(config.operations) +
-        "/P:" + std::to_string(config.insert_percent) + "/seed:" + std::to_string(config.seed);
+                             query_name(config.query) + "/Q:" + std::to_string(config.operations) +
+                             "/P:" + std::to_string(config.insert_percent) +
+                             "/seed:" + std::to_string(config.seed);
     auto workload = std::make_shared<Workload>();
-    register_container<search_tools::Sorted_Vector<int>>(
-        name + "/Sorted_Vector", config, 0, workload, check_only);
-    register_container<search_tools::Set_Adapter<int>>(
-        name + "/Set_Adapter", config, 0, workload, check_only);
-    register_container<search_tools::AVL_Tree<int>>(
-        name + "/AVL_Tree", config, 0, workload, check_only);
+    register_container<search_tools::Sorted_Vector<int>>(name + "/Sorted_Vector", config, 0,
+                                                         workload, check_only);
+    register_container<search_tools::Set_Adapter<int>>(name + "/Set_Adapter", config, 0, workload,
+                                                       check_only);
+    register_container<search_tools::AVL_Tree<int>>(name + "/AVL_Tree", config, 0, workload,
+                                                    check_only);
     for (std::size_t degree : {2u, 4u, 8u, 16u, 32u, 64u})
     {
-        register_container<search_tools::B_Tree<int>>(
-            name + "/B_Tree/t:" + std::to_string(degree), config, degree, workload, check_only);
+        register_container<search_tools::B_Tree<int>>(name + "/B_Tree/t:" + std::to_string(degree),
+                                                      config, degree, workload, check_only);
     }
 }
 
@@ -423,10 +433,12 @@ std::size_t register_suite(const std::string& suite, bool check_only)
             {
                 for (int percent : percents)
                 {
-                    for (Query query : {Query::Select, Query::CountLess, Query::RangeNarrow, Query::RangeWide})
+                    for (Query query :
+                         {Query::Select, Query::CountLess, Query::RangeNarrow, Query::RangeWide})
                     {
-                        Configuration config{size, percent, pattern,
-                            percent == 100 ? Query::InsertOnly : query, seed, duplicates};
+                        Configuration config{size,    percent,
+                                             pattern, percent == 100 ? Query::InsertOnly : query,
+                                             seed,    duplicates};
                         register_configuration(suite, config, check_only);
                         count += 9;
                         if (percent == 100)
@@ -442,7 +454,8 @@ std::size_t register_suite(const std::string& suite, bool check_only)
 }
 
 // Add the default value only if the user omitted the option
-void add_default(std::vector<std::string>& arguments, const std::string& flag, const std::string& value)
+void add_default(std::vector<std::string>& arguments, const std::string& flag,
+                 const std::string& value)
 {
     for (const auto& argument : arguments)
     {
@@ -499,7 +512,8 @@ try
     register_suite(suite, false);
 
     benchmark::AddCustomContext("mixed_suite", suite);
-    benchmark::AddCustomContext("measurement", "empty container; time per Q commands; destruction excluded");
+    benchmark::AddCustomContext("measurement",
+                                "empty container; time per Q commands; destruction excluded");
     benchmark::RunSpecifiedBenchmarks();
     benchmark::Shutdown();
     return 0;

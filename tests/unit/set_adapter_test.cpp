@@ -116,6 +116,6 @@ TEST(SetAdapterTest, Descending_Order)
     EXPECT_EQ(container.range_count(8, -1), 2u);
     EXPECT_EQ(container.range_count(8, 2), 1u);
     EXPECT_EQ(container.range_count(2, 2), 0u);
-    
+
     EXPECT_EQ(container.range_count(-1, 8), 0u);
 }

@@ -14,32 +14,36 @@ namespace search_tools
 template <typename Type_Val, typename Compare = std::less<Type_Val>>
 class Sorted_Vector : private std::vector<Type_Val>
 {
-    private:
-        using Base = std::vector<Type_Val>;
-        Compare comp_;
+  private:
+    using Base = std::vector<Type_Val>;
+    Compare comp_;
 
-    public:
-        using Base::empty;
-        using Base::size;
+  public:
+    Sorted_Vector(Compare comp = Compare{}) : comp_(std::move(comp))
+    {
+    }
 
-        void insert(Type_Val val);
+    using Base::empty;
+    using Base::size;
 
-        [[nodiscard]] std::size_t range_count(const Type_Val& l, const Type_Val& r) const;
+    // Insert a key, skipping duplicates
+    void insert(Type_Val val);
 
-        [[nodiscard]] std::optional<Type_Val> select(std::size_t i) const;
+    // Count keys in (l, r]
+    [[nodiscard]] std::size_t range_count(const Type_Val& l, const Type_Val& r) const;
 
-        [[nodiscard]] std::size_t count_less(const Type_Val& x) const;
+    // Return the key at 1-based position i, or std::nullopt if out of range
+    [[nodiscard]] std::optional<Type_Val> select(std::size_t i) const;
 
-        Sorted_Vector(Compare comp = Compare{})
-            : comp_(std::move(comp))
-        {
-        }
+    // Count keys that precede x in comparator order
+    [[nodiscard]] std::size_t count_less(const Type_Val& x) const;
 };
 
 template <typename Type_Val, typename Compare>
 void Sorted_Vector<Type_Val, Compare>::insert(Type_Val val)
 {
-    const auto it_insertion_point = std::ranges::lower_bound(Base::cbegin(), Base::cend(), val, comp_);
+    const auto it_insertion_point =
+        std::ranges::lower_bound(Base::cbegin(), Base::cend(), val, comp_);
 
     if (it_insertion_point != Base::cend() && !comp_(val, *it_insertion_point))
     {
@@ -50,7 +54,8 @@ void Sorted_Vector<Type_Val, Compare>::insert(Type_Val val)
 }
 
 template <typename Type_Val, typename Compare>
-std::size_t Sorted_Vector<Type_Val, Compare>::range_count(const Type_Val& l, const Type_Val& r) const
+std::size_t Sorted_Vector<Type_Val, Compare>::range_count(const Type_Val& l,
+                                                          const Type_Val& r) const
 {
     if (!comp_(l, r))
     {

@@ -22,7 +22,7 @@ TEST(CommandRunnerTest, Empty_Input)
 TEST(CommandRunnerTest, Task_Example)
 {
     search_tools::Sorted_Vector<int> container;
-    
+
     std::istringstream commands("k 8 k 2 k -1 m 1 m 2 n 3 q -1 8");
     std::ostringstream results;
     std::ostringstream errors;

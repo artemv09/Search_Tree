@@ -139,7 +139,7 @@ TEST(BTreeTest, Node_Splits)
     EXPECT_EQ(container.select(7), std::optional<int>{7});
     EXPECT_EQ(container.select(8), std::optional<int>{8});
     EXPECT_EQ(container.select(9), std::nullopt);
-    
+
     EXPECT_EQ(container.count_less(1), 0u);
     EXPECT_EQ(container.count_less(4), 3u);
     EXPECT_EQ(container.count_less(9), 8u);

@@ -17,9 +17,11 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-namespace search_tools::graphiviz {
+namespace search_tools::graphiviz
+{
 
-namespace detail {
+namespace detail
+{
 
 inline std::string escape_html(const std::string& text)
 {
@@ -28,14 +30,29 @@ inline std::string escape_html(const std::string& text)
     {
         switch (ch)
         {
-            case '&': result += "&amp;"; break;
-            case '<': result += "&lt;"; break;
-            case '>': result += "&gt;"; break;
-            case '"': result += "&quot;"; break;
-            case '\n': result += "<BR/>"; break;
-            case '\r': break;
-            case '\t': result += "    "; break;
-            default: result += ch; break;
+            case '&':
+                result += "&amp;";
+                break;
+            case '<':
+                result += "&lt;";
+                break;
+            case '>':
+                result += "&gt;";
+                break;
+            case '"':
+                result += "&quot;";
+                break;
+            case '\n':
+                result += "<BR/>";
+                break;
+            case '\r':
+                break;
+            case '\t':
+                result += "    ";
+                break;
+            default:
+                result += ch;
+                break;
         }
     }
     return result;
@@ -48,14 +65,16 @@ inline void render_svg(const std::filesystem::path& dot_path, const std::filesys
     std::string output_option = "-o";
     std::string input = dot_path.string();
     std::string output = svg_path.string();
-    char* arguments[] = {executable.data(), format.data(), input.data(),
+    char* arguments[] = {executable.data(),    format.data(), input.data(),
                          output_option.data(), output.data(), nullptr};
 
     pid_t process = 0;
-    const int error = ::posix_spawnp(&process, executable.c_str(), nullptr, nullptr, arguments, ::environ);
+    const int error =
+        ::posix_spawnp(&process, executable.c_str(), nullptr, nullptr, arguments, ::environ);
     if (error != 0)
     {
-        throw std::system_error(error, std::generic_category(), "Не удалось запустить Graphviz dot");
+        throw std::system_error(error, std::generic_category(),
+                                "Не удалось запустить Graphviz dot");
     }
 
     int status = 0;
@@ -72,12 +91,11 @@ inline void render_svg(const std::filesystem::path& dot_path, const std::filesys
     }
 }
 
-} //namespace detail
+} // namespace detail
 
-template <typename Node>
-void write_dot(const Node* root, std::ostream& out)
+template <typename Node> void write_dot(const Node* root, std::ostream& out)
 {
-    using Link_Type = decltype(root -> left_type_);
+    using Link_Type = decltype(root->left_type_);
 
     std::vector<const Node*> nodes;
     std::unordered_map<const Node*, std::size_t> ids;
@@ -94,8 +112,8 @@ void write_dot(const Node* root, std::ostream& out)
     for (std::size_t i = 0; i < nodes.size(); ++i)
     {
         const Node* node = nodes[i];
-        discover(node -> left_);
-        discover(node -> right_);
+        discover(node->left_);
+        discover(node->right_);
     }
 
     out << "digraph ThreadedTree {\n"
@@ -113,20 +131,17 @@ void write_dot(const Node* root, std::ostream& out)
     {
         const Node* node = nodes[i];
         std::ostringstream value;
-        value << node -> value_;
+        value << node->value_;
         if (!value)
         {
             throw std::runtime_error("Не удалось вывести ключ узла");
         }
         out << "  n" << i << " [label=<<TABLE BORDER=\"1\" CELLBORDER=\"1\" CELLSPACING=\"0\">"
-            << "<TR><TD COLSPAN=\"2\" BGCOLOR=\""
-            << (node == root ? "#dbeafe" : "#f3f4f6") << "\">"
-            << detail::escape_html(value.str()) << "</TD></TR>"
-            << "<TR><TD>h=" << node -> height_
-            << "</TD><TD>size=" << node -> subtree_size_ << "</TD></TR>"
-            << "<TR><TD PORT=\"l\">L" << (node -> left_ ? "" : "=nullptr") << "</TD>"
-            << "<TD PORT=\"r\">R" << (node -> right_ ? "" : "=nullptr")
-            << "</TD></TR></TABLE>>];\n";
+            << "<TR><TD COLSPAN=\"2\" BGCOLOR=\"" << (node == root ? "#dbeafe" : "#f3f4f6") << "\">"
+            << detail::escape_html(value.str()) << "</TD></TR>" << "<TR><TD>h=" << node->height_
+            << "</TD><TD>size=" << node->subtree_size_ << "</TD></TR>" << "<TR><TD PORT=\"l\">L"
+            << (node->left_ ? "" : "=nullptr") << "</TD>" << "<TD PORT=\"r\">R"
+            << (node->right_ ? "" : "=nullptr") << "</TD></TR></TABLE>>];\n";
     }
 
     for (std::size_t i = 0; i < nodes.size(); ++i)
@@ -150,9 +165,8 @@ void write_dot(const Node* root, std::ostream& out)
             out << ";\n";
         };
 
-        edge(node -> left_, "l", node -> left_type_ == Link_Type::Thread);
-        edge(node -> right_, "r", node -> right_type_ == Link_Type::Thread);
-
+        edge(node->left_, "l", node->left_type_ == Link_Type::Thread);
+        edge(node->right_, "r", node->right_type_ == Link_Type::Thread);
     }
     out << "}\n";
     if (!out)
@@ -162,7 +176,8 @@ void write_dot(const Node* root, std::ostream& out)
 }
 
 template <typename Node>
-std::filesystem::path draw_tree(const Node* root, const std::filesystem::path& output = "graphiviz/tree.svg")
+std::filesystem::path draw_tree(const Node* root,
+                                const std::filesystem::path& output = "graphiviz/tree.svg")
 {
     if (output.extension() != ".svg")
     {
@@ -183,8 +198,7 @@ std::filesystem::path draw_tree(const Node* root, const std::filesystem::path& o
     return svg_path;
 }
 
-template <typename Node>
-void write_b_tree_dot(const Node* root, std::ostream& out)
+template <typename Node> void write_b_tree_dot(const Node* root, std::ostream& out)
 {
     std::vector<const Node*> nodes;
     std::unordered_map<const Node*, std::size_t> ids;
@@ -200,7 +214,7 @@ void write_b_tree_dot(const Node* root, std::ostream& out)
     for (std::size_t i = 0; i < nodes.size(); ++i)
     {
         const Node* node = nodes[i];
-        for (const auto& child : node -> children_)
+        for (const auto& child : node->children_)
         {
             discover(child.get());
         }
@@ -210,7 +224,7 @@ void write_b_tree_dot(const Node* root, std::ostream& out)
     std::size_t cell_width = 56;
     for (std::size_t i = 0; i < nodes.size(); ++i)
     {
-        for (const auto& key : nodes[i] -> value_)
+        for (const auto& key : nodes[i]->value_)
         {
             std::ostringstream value;
             value << key;
@@ -242,17 +256,17 @@ void write_b_tree_dot(const Node* root, std::ostream& out)
     {
         const Node* node = nodes[i];
         out << "  n" << i << " [label=<<TABLE BORDER=\"1\" CELLBORDER=\"1\" CELLSPACING=\"0\">"
-            << "<TR><TD COLSPAN=\"" << (node -> value_.empty() ? 1 : node -> value_.size())
-            << "\" ALIGN=\"CENTER\">size=" << node -> subtree_size_ << "</TD></TR><TR>";
+            << "<TR><TD COLSPAN=\"" << (node->value_.empty() ? 1 : node->value_.size())
+            << "\" ALIGN=\"CENTER\">size=" << node->subtree_size_ << "</TD></TR><TR>";
 
-        if (node -> value_.empty())
+        if (node->value_.empty())
         {
             out << "<TD PORT=\"c0\" WIDTH=\"" << cell_width << "\" HEIGHT=\"24\">&#160;</TD>";
         }
-        for (std::size_t j = 0; j < node -> value_.size(); ++j)
+        for (std::size_t j = 0; j < node->value_.size(); ++j)
         {
-            out << "<TD PORT=\"c" << j << "\" BGCOLOR=\""
-                << (node == root ? "#dbeafe" : "#f3f4f6") << "\" WIDTH=\"" << cell_width
+            out << "<TD PORT=\"c" << j << "\" BGCOLOR=\"" << (node == root ? "#dbeafe" : "#f3f4f6")
+                << "\" WIDTH=\"" << cell_width
                 << "\" HEIGHT=\"24\" FIXEDSIZE=\"TRUE\" ALIGN=\"CENTER\" VALIGN=\"MIDDLE\">"
                 << detail::escape_html(values[i][j]) << "</TD>";
         }
@@ -263,14 +277,14 @@ void write_b_tree_dot(const Node* root, std::ostream& out)
     for (std::size_t i = 0; i < nodes.size(); ++i)
     {
         const Node* node = nodes[i];
-        for (std::size_t j = 0; j < node -> children_.size(); ++j)
+        for (std::size_t j = 0; j < node->children_.size(); ++j)
         {
-            if (node -> children_[j])
+            if (node->children_[j])
             {
-                const bool rightmost = !node -> value_.empty() && j == node -> value_.size();
+                const bool rightmost = !node->value_.empty() && j == node->value_.size();
                 out << "  n" << i << ":c" << (rightmost ? j - 1 : j)
-                    << (rightmost ? ":se -> n" : ":sw -> n")
-                    << ids.at(node -> children_[j].get()) << ":n;\n";
+                    << (rightmost ? ":se -> n" : ":sw -> n") << ids.at(node->children_[j].get())
+                    << ":n;\n";
             }
         }
     }
@@ -283,7 +297,8 @@ void write_b_tree_dot(const Node* root, std::ostream& out)
 }
 
 template <typename Node>
-std::filesystem::path draw_b_tree(const Node* root, const std::filesystem::path& output = "graphiviz/b_tree.svg")
+std::filesystem::path draw_b_tree(const Node* root,
+                                  const std::filesystem::path& output = "graphiviz/b_tree.svg")
 {
     if (output.extension() != ".svg")
     {
@@ -304,6 +319,6 @@ std::filesystem::path draw_b_tree(const Node* root, const std::filesystem::path&
     return svg_path;
 }
 
-} //namespace graphiviz
+} // namespace search_tools::graphiviz
 
-#endif 
+#endif

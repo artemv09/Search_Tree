@@ -3,8 +3,8 @@ IndentWidth: 4
 UseTab: Never
 BreakBeforeBraces: Allman
 AllowShortFunctionsOnASingleLine: None
-IndentAccessModifiers: true
+IndentAccessModifiers: false
 IndentCaseLabels: true
 PointerAlignment: Left
 SortIncludes: Never
-ColumnLimit: 0
+ColumnLimit: 100

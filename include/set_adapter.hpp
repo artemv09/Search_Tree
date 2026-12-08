@@ -8,31 +8,34 @@
 #include <set>
 #include <utility>
 
-namespace search_tools {
+namespace search_tools
+{
 
 template <typename Type_Val, typename Compare = std::less<Type_Val>>
 class Set_Adapter : private std::set<Type_Val, Compare>
 {
-    private:
-        using Base = std::set<Type_Val, Compare>;
+  private:
+    using Base = std::set<Type_Val, Compare>;
 
-    public:
-        using Base::size;
-        using Base::empty;
+  public:
+    Set_Adapter(Compare comp = Compare{}) : Base(std::move(comp))
+    {
+    }
 
-        // Insert a key
-        void insert(Type_Val val);
+    using Base::empty;
+    using Base::size;
 
-        // Count keys in (l, r]
-        [[nodiscard]] std::size_t range_count(const Type_Val& l, const Type_Val& r) const;
+    // Insert a key
+    void insert(Type_Val val);
 
-        // Return the i-th key in comparator order
-        [[nodiscard]] std::optional<Type_Val> select(std::size_t i) const;
+    // Count keys in (l, r]
+    [[nodiscard]] std::size_t range_count(const Type_Val& l, const Type_Val& r) const;
 
-        // Count keys that precede x
-        [[nodiscard]] std::size_t count_less(const Type_Val& x) const;
+    // Return the i-th key in comparator order
+    [[nodiscard]] std::optional<Type_Val> select(std::size_t i) const;
 
-        Set_Adapter(Compare comp = Compare{}) : Base(std::move(comp)) {}
+    // Count keys that precede x
+    [[nodiscard]] std::size_t count_less(const Type_Val& x) const;
 };
 
 template <typename Type_Val, typename Compare>
@@ -42,7 +45,8 @@ void Set_Adapter<Type_Val, Compare>::insert(Type_Val val)
 }
 
 template <typename Type_Val, typename Compare>
-[[nodiscard]] std::size_t Set_Adapter<Type_Val, Compare>::range_count(const Type_Val& l, const Type_Val& r) const
+[[nodiscard]] std::size_t Set_Adapter<Type_Val, Compare>::range_count(const Type_Val& l,
+                                                                      const Type_Val& r) const
 {
     const auto comp = Base::key_comp();
     if (!comp(l, r))
@@ -70,8 +74,6 @@ template <typename Type_Val, typename Compare>
     return static_cast<std::size_t>(std::distance(Base::cbegin(), Base::lower_bound(x)));
 }
 
-} //namespace search_tools
-
-
+} // namespace search_tools
 
 #endif

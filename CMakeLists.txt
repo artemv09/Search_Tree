@@ -22,7 +22,7 @@ endif()
 
 if(BUILD_TESTING)
     FetchContent_Declare(googletest
-        URL https://codeload.github.com/google/googletest/zip/refs/tags/release-1.12.1
+        URL https://codeload.github.com/google/googletest/zip/refs/tags/v1.18.0
     )
     FetchContent_MakeAvailable(googletest)
 endif()
@@ -32,10 +32,10 @@ if(SEARCH_TREE_BUILD_MIXED_BENCHMARKS)
     set(BENCHMARK_ENABLE_INSTALL OFF)
 
     FetchContent_Declare(googlebenchmark
-        URL https://codeload.github.com/google/benchmark/tar.gz/refs/tags/v1.9.1
+        URL https://codeload.github.com/google/benchmark/tar.gz/refs/tags/v1.10.0
     )
     FetchContent_Declare(cli11
-        URL https://codeload.github.com/CLIUtils/CLI11/tar.gz/refs/tags/v2.4.2
+        URL https://codeload.github.com/CLIUtils/CLI11/tar.gz/refs/tags/v2.7.2
     )
     FetchContent_MakeAvailable(googlebenchmark cli11)
 endif()
@@ -46,18 +46,24 @@ if(SEARCH_TREE_ENABLE_IWYU)
         message(FATAL_ERROR "IWYU not found. Install the iwyu package.")
     endif()
     set(CMAKE_CXX_INCLUDE_WHAT_YOU_USE "${IWYU_EXECUTABLE}"
+        -Xiwyu "--mapping_file=${CMAKE_CURRENT_SOURCE_DIR}/cmake/iwyu.imp"
+        -Xiwyu "--check_also=${CMAKE_CURRENT_SOURCE_DIR}/apps/*.hpp"
         -Xiwyu "--check_also=${CMAKE_CURRENT_SOURCE_DIR}/include/*"
         -Xiwyu "--check_also=${CMAKE_CURRENT_SOURCE_DIR}/graphiviz/*"
     )
 endif()
 
+add_library(search_tree_graphviz INTERFACE)
+target_include_directories(search_tree_graphviz INTERFACE graphiviz)
+target_compile_features(search_tree_graphviz INTERFACE cxx_std_20)
+
 add_library(search_tree_containers INTERFACE)
-target_include_directories(search_tree_containers INTERFACE include graphiviz)
+target_include_directories(search_tree_containers INTERFACE include)
 target_compile_features(search_tree_containers INTERFACE cxx_std_20)
+target_link_libraries(search_tree_containers INTERFACE search_tree_graphviz)
 
 add_library(search_tree_input STATIC src/input.cpp)
-target_include_directories(search_tree_input PUBLIC include)
-target_compile_features(search_tree_input PUBLIC cxx_std_20)
+target_link_libraries(search_tree_input PUBLIC search_tree_containers)
 
 if(SEARCH_TREE_BUILD_APPS)
     add_subdirectory(apps)

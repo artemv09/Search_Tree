@@ -1,10 +1,12 @@
 # Search_Tree
 
-Четыре реализации упорядоченного множества на C++20 решают одну задачу: вставить ключ, найти элемент по номеру или посчитать, сколько ключей попало в диапазон. У всех одна система команд, поэтому один и тот же вход можно передать отсортированному вектору, `std::set`, AVL-дереву или B-дереву.
+Четыре консольные программы на C++20 работают с упорядоченным множеством целых чисел. Каждая принимает одни и те же команды для вставки и поиска. Выбор программы определяет, где хранятся ключи — в отсортированном векторе, `std::set`, прошитом AVL-дереве или B-дереве.
 
 ## Сборка
 
-Команды ниже выполняются из корня репозитория в Ubuntu или WSL. Нужны CMake от 3.16, компилятор с поддержкой C++20 и средство сборки, например Make. При первой настройке тестов CMake скачает GoogleTest, а для бенчмарка — Google Benchmark и CLI11.
+Откройте терминал Ubuntu в WSL2 и перейдите в каталог `Search_Tree`, где лежит корневой `CMakeLists.txt`. Все команды ниже выполняются оттуда. Для сборки нужны CMake 3.16 или новее, компилятор C++20 и Make. Если используете Ninja, при первой настройке нового каталога сборки добавьте `-G Ninja` к команде `cmake -S .`.
+
+Чтобы собрать четыре приложения, тесты и бенчмарк, выполните обе команды. При первой настройке CMake скачает GoogleTest 1.18.0 для тестов, Google Benchmark 1.10.0 и CLI11 2.7.2 для бенчмарка.
 
 ```bash
 cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release \
@@ -13,15 +15,23 @@ cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release \
 cmake --build build/release --parallel 2
 ```
 
-Исполняемые файлы появятся в `build/release/`. По умолчанию приложения и тесты включены, бенчмарк включается отдельным флагом. Если нужны только приложения, при настройке укажите `-DBUILD_TESTING=OFF -DSEARCH_TREE_BUILD_MIXED_BENCHMARKS=OFF`.
+Исполняемые файлы появятся в `build/release/`. После правки исходников достаточно повторить `cmake --build build/release --parallel 2`. Чтобы пересобрать только AVL-приложение, используйте `cmake --build build/release --target search_avl`.
+
+Если нужны **только четыре приложения**, можно собрать их без загрузки тестовых и измерительных библиотек в отдельном каталоге. При таком варианте замените `build/release/` на `build/apps/` в командах запуска приложений.
+
+```bash
+cmake -S . -B build/apps -DCMAKE_BUILD_TYPE=Release \
+  -DSEARCH_TREE_BUILD_APPS=ON -DBUILD_TESTING=OFF -DSEARCH_TREE_BUILD_MIXED_BENCHMARKS=OFF
+cmake --build build/apps --parallel 2
+```
 
 ## Первый запуск
 
 ```bash
-echo 'k 8 k 2 k -1 m 1 m 2 n 3 q -1 8' | ./build/release/search_avl
+printf '%s\n' 'k 8 k 2 k -1 m 1 m 2 n 3 q -1 8' | ./build/release/search_avl
 ```
 
-Первые три команды добавляют ключи. В порядке возрастания получаем `-1, 2, 8`. Программа печатает по строке на каждый запрос:
+Первые три команды добавляют ключи. В порядке возрастания получаем `-1, 2, 8`. Затем программа печатает по строке на каждый из четырёх запросов.
 
 ```text
 -1
@@ -39,7 +49,13 @@ echo 'k 8 k 2 k -1 m 1 m 2 n 3 q -1 8' | ./build/release/search_avl
 
 При равных или обратных границах `q` возвращает 0. Для недопустимого номера метод `select` возвращает `std::nullopt`, а консольная программа при ошибке команды выводит диагностику в stderr и завершается с ненулевым кодом.
 
-Чтобы читать команды из файла, используйте `./build/release/search_avl < input.txt`. Для ручного ввода запустите программу без аргументов и нажмите Ctrl+D в начале новой строки, когда закончите.
+Программа читает команды из стандартного ввода. Пробелы и переводы строк равнозначны. Для **ручного ввода** запустите `./build/release/search_avl`, введите команды и нажмите Enter. Чтобы закончить, нажмите Ctrl+D в начале пустой строки.
+
+Для **ввода из файла** поместите команды в `input.txt` и передайте его программе через перенаправление стандартного ввода.
+
+```bash
+./build/release/search_avl < input.txt
+```
 
 ## Как выбрать реализацию
 
@@ -52,28 +68,45 @@ echo 'k 8 k 2 k -1 m 1 m 2 n 3 q -1 8' | ./build/release/search_avl
 | `search_avl` | `AVL_Tree` | Прошитое AVL-дерево. Повороты восстанавливают баланс, нити ведут к соседним ключам, а размеры поддеревьев позволяют при поиске пропускать целые ветви |
 | `search_btree` | `B_Tree` | Хранит несколько ключей в узле и учитывает размеры поддеревьев. В приложении минимальная степень `t = 4`, в бенчмарке она меняется |
 
-В C++ все четыре класса находятся в `search_tools`, поддерживают `size()`, `empty()` и пользовательский компаратор. Например, у `Sorted_Vector<int, std::greater<int>>` вызов `select(1)` вернёт наибольший ключ непустого множества.
+В C++ все четыре класса находятся в `search_tools`, поддерживают `size()`, `empty()` и пользовательский компаратор. Метод `select(i)` возвращает `std::optional<std::reference_wrapper<const Type_Val>>`. Если результат непустой, `result->get()` даёт ссылку на ключ. Например, у `Sorted_Vector<int, std::greater<int>>` первая позиция соответствует наибольшему ключу. Вставка в отсортированный вектор или B-дерево может сделать ранее полученную ссылку недействительной.
 
-## Тесты и рисунок дерева
+## Тесты
 
-После сборки запустите все модульные тесты или выберите одну группу:
+После полной сборки запустите весь набор через CTest. При падении теста `--output-on-failure` покажет его вывод.
 
 ```bash
 (cd build/release && ctest --output-on-failure)
+```
+
+Для проверки одной реализации можно запустить `search_tree_tests` напрямую. Первая команда перечислит тесты, вторая выполнит только группу AVL.
+
+```bash
+./build/release/search_tree_tests --gtest_list_tests
 ./build/release/search_tree_tests --gtest_filter='AVLTreeTest.*'
 ```
 
-Для визуализации AVL вызовите `draw` из C++:
+## Рисунок дерева
+
+Визуализация доступна через метод `draw` в C++. Чтобы построить SVG, в WSL должна быть доступна команда `dot` из Graphviz. После сборки сохраните пример в `build/draw_example.cpp`.
 
 ```cpp
-search_tools::AVL_Tree<int> tree;
-tree.insert(8);
-tree.insert(2);
-tree.draw();                       // graphiviz/tree.svg и graphiviz/tree.dot
-tree.draw("results/my_tree.svg");  // results/my_tree.svg и results/my_tree.dot
+#include "threaded_avl_tree.hpp"
+
+int main()
+{
+    search_tools::AVL_Tree<int> tree;
+    tree.insert(8);
+    tree.insert(2);
+    tree.draw("build/my_tree.svg");
+}
 ```
 
-При вызове `b.draw()` программа сохраняет описание дерева в `graphiviz/b_tree.dot` в каталоге запуска, а команда `dot` из Graphviz создаёт рядом рисунок `b_tree.svg`.
+```bash
+c++ -std=c++20 -Iinclude -Igraphiviz build/draw_example.cpp -o build/draw_example
+./build/draw_example
+```
+
+Откройте `build/my_tree.svg`. Рядом появится текстовое описание `build/my_tree.dot`. Для записи одного DOT в поток у AVL есть перегрузка `tree.draw(std::cout)` (подключите `<iostream>`). Она работает без Graphviz. При вызове `draw()` без аргументов AVL сохраняет пару файлов `graphiviz/tree.dot` и `graphiviz/tree.svg`, B-дерево — `graphiviz/b_tree.dot` и `graphiviz/b_tree.svg`. Пути отсчитываются от каталога запуска.
 
 ## Смешанный бенчмарк
 
@@ -81,7 +114,7 @@ tree.draw("results/my_tree.svg");  // results/my_tree.svg и results/my_tree.dot
 
 `Q` — число команд, `P` — процент попыток вставки. Например, `Q:1000/P:50` означает 500 вставок и 500 запросов. Ключи вставляются по возрастанию, по убыванию или в случайном порядке. Узкий диапазон охватывает один ключ, широкий — половину текущего множества с округлением вниз. Пока ключ один, оба диапазона пусты.
 
-**Проверить сценарии без замера времени:**
+**Проверка без замера времени.** Для первого запуска используйте короткую серию `pilot`. Программа сверит ответы всех реализаций с эталоном.
 
 ```bash
 ./build/release/benchmark_mixed --mixed_suite=pilot --mixed_check_only
@@ -89,15 +122,17 @@ tree.draw("results/my_tree.svg");  // results/my_tree.svg и results/my_tree.dot
 
 При успехе программа выведет `Проверено конфигураций: 567`.
 
-**Измерить один сценарий и сохранить JSON:**
+**Замер одного сценария.** Первая команда перечислит имена доступных сценариев. Вторая измерит AVL на 1 000 командах с 50% вставок и сохранит результат в `build/release/avl-pilot.json`.
 
 ```bash
+./build/release/benchmark_mixed --mixed_suite=pilot --benchmark_list_tests=true
+
 ./build/release/benchmark_mixed --mixed_suite=pilot \
   --benchmark_filter='pilot/Increasing/Insert_Select/Q:1000/P:50/seed:42/AVL_Tree' \
   --benchmark_out=build/release/avl-pilot.json --benchmark_out_format=json
 ```
 
-Этот пример измеряет вставки возрастающих ключей вперемешку с `select` на AVL-дереве. Чтобы посмотреть доступные имена для фильтра, выполните `./build/release/benchmark_mixed --mixed_suite=pilot --benchmark_list_tests=true`. Чтобы запустить всю основную серию, выполните `./build/release/benchmark_mixed --mixed_suite=main`.
+Для другого замера подставьте имя из списка в `--benchmark_filter`. Чтобы запустить всю основную серию, выполните `./build/release/benchmark_mixed --mixed_suite=main`.
 
 | Серия | Что меняется |
 |---|---|
@@ -109,3 +144,16 @@ tree.draw("results/my_tree.svg");  // results/my_tree.svg и results/my_tree.dot
 | `refine` | Доли вставок 30, 35, 40 и 45% для более точного сравнения |
 
 Для B-дерева в каждой серии сравниваются степени 2, 4, 8, 16, 32 и 64. По умолчанию каждый сценарий измеряется семь раз. В консоли `Time`, а в JSON `real_time` показывают время **одного полного прохода из Q команд**. Сюда входят операции контейнера, выбор команды и суммирование ответов. Генерация данных, проверка правильности, создание пустого контейнера и его уничтожение выполняются за пределами замера. Для сравнения в отчёте используются медиана и разброс повторений.
+
+## Проверка заголовков с IWYU
+
+Если в WSL установлена команда `include-what-you-use`, настройте отдельный каталог сборки. IWYU проверяет заголовки при компиляции каждого исходного файла и выводит замечания в журнал сборки.
+
+```bash
+cmake -S . -B build/check-includes -DCMAKE_BUILD_TYPE=Release \
+  -DSEARCH_TREE_BUILD_APPS=ON -DBUILD_TESTING=ON \
+  -DSEARCH_TREE_BUILD_MIXED_BENCHMARKS=ON -DSEARCH_TREE_ENABLE_IWYU=ON
+cmake --build build/check-includes --parallel 2
+```
+
+Чтобы повторить проверку всех файлов в этом каталоге после первой сборки, выполните `cmake --build build/check-includes --clean-first --parallel 2`.

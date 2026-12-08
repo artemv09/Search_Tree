@@ -8,15 +8,14 @@
 #include <optional>
 #include <memory>
 #include <stdexcept>
-#include <utility>
+#include <utility> // IWYU pragma: keep  // std::move and std::swap
 
 #include "tree_graphviz.hpp"
 
 namespace search_tools
 {
 
-template <typename Type_Val, typename Compare = std::less<Type_Val>> 
-class B_Tree
+template <typename Type_Val, typename Compare = std::less<Type_Val>> class B_Tree
 {
   private:
     struct Node
@@ -55,6 +54,8 @@ class B_Tree
     std::size_t count_less_equal(Type_Val x) const;
 
   public:
+    using key_type = Type_Val;
+
     explicit B_Tree(std::size_t t, Compare comp = Compare{}) : t(t), comp_(std::move(comp))
     {
         if (t < 2)
@@ -85,7 +86,8 @@ class B_Tree
 
     [[nodiscard]] std::size_t range_count(const Type_Val& l, const Type_Val& r) const;
 
-    [[nodiscard]] std::optional<Type_Val> select(std::size_t i) const;
+    // Insertion can move keys and invalidate this reference.
+    [[nodiscard]] std::optional<std::reference_wrapper<const Type_Val>> select(std::size_t i) const;
 
     [[nodiscard]] std::size_t count_less(const Type_Val& x) const;
 
@@ -134,7 +136,8 @@ template <typename Type_Val, typename Compare>
 }
 
 template <typename Type_Val, typename Compare>
-[[nodiscard]] std::optional<Type_Val> B_Tree<Type_Val, Compare>::select(std::size_t i) const
+[[nodiscard]] std::optional<std::reference_wrapper<const Type_Val>>
+B_Tree<Type_Val, Compare>::select(std::size_t i) const
 {
     if (root_ == nullptr || i == 0 || i > root_->subtree_size_)
     {
@@ -161,7 +164,7 @@ template <typename Type_Val, typename Compare>
 
             if (i == 1)
             {
-                return node->value_.at(key_index);
+                return std::cref(node->value_.at(key_index));
             }
             --i;
         }
@@ -169,7 +172,7 @@ template <typename Type_Val, typename Compare>
         node = node->children_.at(key_index).get();
     }
 
-    return node->value_.at(i - 1); // Reached a leaf
+    return std::cref(node->value_.at(i - 1)); // Reached a leaf
 }
 
 template <typename Type_Val, typename Compare>
@@ -364,22 +367,14 @@ B_Tree<Type_Val, Compare>::B_Tree(const B_Tree& other) : B_Tree(other.t, other.c
 template <typename Type_Val, typename Compare>
 B_Tree<Type_Val, Compare>& B_Tree<Type_Val, Compare>::operator=(const B_Tree& other)
 {
-    if (this == &other)
-    {
-        return *this;
-    }
-
-    B_Tree copy = other;
-    root_.swap(copy.root_);
-    std::swap(t, copy.t);
-    return *this;
+    B_Tree copy(other);
+    return *this = std::move(copy);
 }
 
 template <typename Type_Val, typename Compare>
 B_Tree<Type_Val, Compare>::B_Tree(B_Tree&& other) : B_Tree(other.t, std::move(other.comp_))
 {
-    root_.swap(other.root_);
-    other.root_.reset();
+    root_ = std::move(other.root_);
 }
 
 template <typename Type_Val, typename Compare>
@@ -390,9 +385,10 @@ B_Tree<Type_Val, Compare>& B_Tree<Type_Val, Compare>::operator=(B_Tree&& other)
         return *this;
     }
 
-    root_.swap(other.root_);
-    other.root_.reset();
-    t = other.t;
+    using std::swap;
+    swap(comp_, other.comp_);
+    swap(t, other.t);
+    root_ = std::move(other.root_);
 
     return *this;
 }

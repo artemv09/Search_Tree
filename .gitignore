@@ -2,6 +2,5 @@ build
 graphiviz/b_tree.dot
 graphiviz/tree.dot
 graphiviz/tree.svg
-AGENTS.md
 graphiviz/b_tree.svg
 

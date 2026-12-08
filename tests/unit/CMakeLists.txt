@@ -1,6 +1,7 @@
 add_executable(search_tree_tests
     b_tree_test.cpp
     command_runner_test.cpp
+    container_contract_test.cpp
     input_test.cpp
     set_adapter_test.cpp
     sorted_vector_test.cpp

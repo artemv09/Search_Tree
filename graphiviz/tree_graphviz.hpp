@@ -5,7 +5,6 @@
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
-#include <ostream>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -14,6 +13,7 @@
 #include <vector>
 
 #include <spawn.h>
+#include <sys/types.h> 
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -69,12 +69,10 @@ inline void render_svg(const std::filesystem::path& dot_path, const std::filesys
                          output_option.data(), output.data(), nullptr};
 
     pid_t process = 0;
-    const int error =
-        ::posix_spawnp(&process, executable.c_str(), nullptr, nullptr, arguments, ::environ);
+    const int error = ::posix_spawnp(&process, executable.c_str(), nullptr, nullptr, arguments, ::environ);
     if (error != 0)
     {
-        throw std::system_error(error, std::generic_category(),
-                                "Не удалось запустить Graphviz dot");
+        throw std::system_error(error, std::generic_category(), "Не удалось запустить Graphviz dot");
     }
 
     int status = 0;
@@ -176,8 +174,7 @@ template <typename Node> void write_dot(const Node* root, std::ostream& out)
 }
 
 template <typename Node>
-std::filesystem::path draw_tree(const Node* root,
-                                const std::filesystem::path& output = "graphiviz/tree.svg")
+std::filesystem::path draw_tree(const Node* root, const std::filesystem::path& output = "graphiviz/tree.svg")
 {
     if (output.extension() != ".svg")
     {
@@ -297,8 +294,7 @@ template <typename Node> void write_b_tree_dot(const Node* root, std::ostream& o
 }
 
 template <typename Node>
-std::filesystem::path draw_b_tree(const Node* root,
-                                  const std::filesystem::path& output = "graphiviz/b_tree.svg")
+std::filesystem::path draw_b_tree(const Node* root, const std::filesystem::path& output = "graphiviz/b_tree.svg")
 {
     if (output.extension() != ".svg")
     {

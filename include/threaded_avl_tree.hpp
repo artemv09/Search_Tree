@@ -4,9 +4,10 @@
 #include <cstddef>
 #include <filesystem>
 #include <functional>
-#include <algorithm>
+#include <algorithm> // IWYU pragma: keep  // std::max
 #include <optional>
-#include <type_traits>
+#include <iosfwd>      // IWYU pragma: keep  // std::ostream
+#include <type_traits> // IWYU pragma: keep  // conditional noexcept
 #include <memory>
 #include <utility>
 
@@ -18,6 +19,8 @@ namespace search_tools
 template <typename Type_Val, typename Compare = std::less<Type_Val>> class AVL_Tree
 {
   public:
+    using key_type = Type_Val;
+
     AVL_Tree(Compare comp = Compare{}) : comp_(std::move(comp))
     {
     }
@@ -44,9 +47,15 @@ template <typename Type_Val, typename Compare = std::less<Type_Val>> class AVL_T
 
     [[nodiscard]] std::size_t range_count(const Type_Val& l, const Type_Val& r) const;
 
-    [[nodiscard]] std::optional<Type_Val> select(std::size_t i) const;
+    // Insertions preserve the reference while its node is alive.
+    [[nodiscard]] std::optional<std::reference_wrapper<const Type_Val>> select(std::size_t i) const;
 
     [[nodiscard]] std::size_t count_less(const Type_Val& x) const;
+
+    void draw(std::ostream& output) const
+    {
+        graphiviz::write_dot(root_, output);
+    }
 
     void draw() const
     {
@@ -86,6 +95,21 @@ template <typename Type_Val, typename Compare = std::less<Type_Val>> class AVL_T
         Link_Type left_type_ = Link_Type::Thread;
         Link_Type right_type_ = Link_Type::Thread;
 
+        struct Child_Metadata
+        {
+            int height;
+            std::size_t size;
+        };
+
+        static Child_Metadata child_metadata(const Node* link, Link_Type type) noexcept
+        {
+            if (type == Link_Type::Child)
+            {
+                return {link->height_, link->subtree_size_};
+            }
+            return {-1, 0};
+        }
+
         void update_metadata();
         int balance_factor() const;
 
@@ -104,9 +128,10 @@ template <typename Type_Val, typename Compare = std::less<Type_Val>> class AVL_T
         Search_Status status;
     };
 
+    [[no_unique_address]] Compare comp_;
     Node* root_ = nullptr;
-    Compare comp_;
 
+    std::size_t count_less_equal(const Type_Val& key) const;
     Search_Result find_position(const Type_Val& value) const;
 
     // Rotate the subtree and return its new root
@@ -119,7 +144,7 @@ template <typename Type_Val, typename Compare = std::less<Type_Val>> class AVL_T
     // Update and rebalance nodes on the path to the root
     void rebalance_up(Node* node);
 
-    // Destroy only owning child links in a partially copied subtree
+    // Destroy only owning child links in the subtree
     static void destroy_subtree(Node* node) noexcept;
 
     Node* copy_subtree(const Node* source, Node* parent, Node* previous, Node* next);
@@ -133,19 +158,13 @@ void AVL_Tree<Type_Val, Compare>::insert(Type_Val val)
     switch (status)
     {
         case Search_Status::Empty_Tree:
-        {
-            auto temporary_root = std::make_unique<Node>(std::move(val));
-            root_ = temporary_root.get();
-            temporary_root.release();
-
+            root_ = new Node(std::move(val));
             break;
-        }
         case Search_Status::Found:
             break;
         case Search_Status::Insert_Left:
         {
-            auto temporary_node = std::make_unique<Node>(std::move(val));
-            Node* new_node = temporary_node.get();
+            Node* new_node = new Node(std::move(val));
 
             new_node->parent_ = parent;
 
@@ -155,16 +174,13 @@ void AVL_Tree<Type_Val, Compare>::insert(Type_Val val)
             parent->left_ = new_node;
             parent->left_type_ = Link_Type::Child;
 
-            temporary_node.release();
-
             rebalance_up(new_node);
             break;
         }
 
         case Search_Status::Insert_Right:
         {
-            auto temporary_node = std::make_unique<Node>(std::move(val));
-            Node* new_node = temporary_node.get();
+            Node* new_node = new Node(std::move(val));
 
             new_node->parent_ = parent;
 
@@ -173,8 +189,6 @@ void AVL_Tree<Type_Val, Compare>::insert(Type_Val val)
 
             parent->right_ = new_node;
             parent->right_type_ = Link_Type::Child;
-
-            temporary_node.release();
 
             rebalance_up(new_node);
             break;
@@ -221,21 +235,16 @@ AVL_Tree<Type_Val, Compare>::find_position(const Type_Val& value) const
 template <typename Type_Val, typename Compare>
 void AVL_Tree<Type_Val, Compare>::Node::update_metadata()
 {
-    const int left_height = left_type_ == Link_Type::Child ? left_->height_ : -1;
-    const int right_height = right_type_ == Link_Type::Child ? right_->height_ : -1;
-    const std::size_t left_size = left_type_ == Link_Type::Child ? left_->subtree_size_ : 0;
-    const std::size_t right_size = right_type_ == Link_Type::Child ? right_->subtree_size_ : 0;
-
-    height_ = 1 + std::max(left_height, right_height);
-    subtree_size_ = 1 + left_size + right_size;
+    const auto left = child_metadata(left_, left_type_);
+    const auto right = child_metadata(right_, right_type_);
+    height_ = 1 + std::max(left.height, right.height);
+    subtree_size_ = 1 + left.size + right.size;
 }
 
 template <typename Type_Val, typename Compare>
 int AVL_Tree<Type_Val, Compare>::Node::balance_factor() const
 {
-    const int left_height = left_type_ == Link_Type::Child ? left_->height_ : -1;
-    const int right_height = right_type_ == Link_Type::Child ? right_->height_ : -1;
-    return right_height - left_height;
+    return child_metadata(right_, right_type_).height - child_metadata(left_, left_type_).height;
 }
 
 template <typename Type_Val, typename Compare>
@@ -372,41 +381,40 @@ std::size_t AVL_Tree<Type_Val, Compare>::range_count(const Type_Val& l, const Ty
         return 0;
     }
 
-    const auto count_less_equal = [this](const Type_Val& key) -> std::size_t
-    {
-        std::size_t count = 0;
-        Node* current = root_;
-
-        while (current != nullptr)
-        {
-            if (!comp_(key, current->value_))
-            {
-                ++count;
-
-                if (current->left_type_ == Link_Type::Child)
-                {
-                    count += current->left_->subtree_size_;
-                }
-
-                current = (current->right_type_ == Link_Type::Child) ? current->right_ : nullptr;
-            }
-            else
-            {
-                current = (current->left_type_ == Link_Type::Child) ? current->left_ : nullptr;
-            }
-        }
-
-        return count;
-    };
-
-    const std::size_t right_count = count_less_equal(r);
-    const std::size_t left_count = count_less_equal(l);
-
-    return right_count - left_count;
+    return count_less_equal(r) - count_less_equal(l);
 }
 
 template <typename Type_Val, typename Compare>
-std::optional<Type_Val> AVL_Tree<Type_Val, Compare>::select(std::size_t i) const
+std::size_t AVL_Tree<Type_Val, Compare>::count_less_equal(const Type_Val& key) const
+{
+    std::size_t count = 0;
+    const Node* current = root_;
+
+    while (current != nullptr)
+    {
+        if (!comp_(key, current->value_))
+        {
+            ++count;
+
+            if (current->left_type_ == Link_Type::Child)
+            {
+                count += current->left_->subtree_size_;
+            }
+
+            current = (current->right_type_ == Link_Type::Child) ? current->right_ : nullptr;
+        }
+        else
+        {
+            current = (current->left_type_ == Link_Type::Child) ? current->left_ : nullptr;
+        }
+    }
+
+    return count;
+}
+
+template <typename Type_Val, typename Compare>
+std::optional<std::reference_wrapper<const Type_Val>>
+AVL_Tree<Type_Val, Compare>::select(std::size_t i) const
 {
     if (i == 0 || i > size())
     {
@@ -422,7 +430,7 @@ std::optional<Type_Val> AVL_Tree<Type_Val, Compare>::select(std::size_t i) const
 
         if (i == left_size + 1)
         {
-            return current->value_;
+            return std::cref(current->value_);
         }
 
         if (i <= left_size)
@@ -471,33 +479,7 @@ std::size_t AVL_Tree<Type_Val, Compare>::count_less(const Type_Val& x) const
 template <typename Type_Val, typename Compare> // Free all nodes owned by the tree
 AVL_Tree<Type_Val, Compare>::~AVL_Tree()
 {
-    Node* del_key = root_;
-
-    if (del_key == nullptr)
-    {
-        return;
-    }
-
-    while (del_key->left_type_ == Link_Type::Child)
-    {
-        del_key = del_key->left_;
-    }
-
-    while (del_key != nullptr)
-    {
-        Node* next = del_key->right_;
-
-        if (del_key->right_type_ == Link_Type::Child)
-        {
-            while (next->left_type_ == Link_Type::Child)
-            {
-                next = next->left_;
-            }
-        }
-
-        delete del_key;
-        del_key = next;
-    }
+    destroy_subtree(root_);
 }
 
 template <typename Type_Val, typename Compare>
@@ -539,7 +521,9 @@ AVL_Tree<Type_Val, Compare>::copy_subtree(const Node* source, Node* parent, Node
     node->subtree_size_ = source->subtree_size_;
 
     node->left_ = previous;
+    node->left_type_ = Link_Type::Thread;
     node->right_ = next;
+    node->right_type_ = Link_Type::Thread;
 
     if (source->left_type_ == Link_Type::Child)
     {
@@ -565,23 +549,15 @@ AVL_Tree<Type_Val, Compare>::AVL_Tree(const AVL_Tree& other) : AVL_Tree(other.co
 template <typename Type_Val, typename Compare>
 AVL_Tree<Type_Val, Compare>& AVL_Tree<Type_Val, Compare>::operator=(const AVL_Tree& other) // O(M+N)
 {
-    if (this == &other)
-    {
-        return *this;
-    }
-
     AVL_Tree copy(other);
-    std::swap(root_, copy.root_);
-
-    return *this;
+    return *this = std::move(copy);
 }
 
 template <typename Type_Val, typename Compare>
 AVL_Tree<Type_Val, Compare>::AVL_Tree(AVL_Tree&& other) noexcept(
     std::is_nothrow_move_constructible_v<Compare>)
-    : comp_(std::move(other.comp_))
+    : comp_(std::move(other.comp_)), root_(std::exchange(other.root_, nullptr))
 {
-    root_ = std::exchange(other.root_, nullptr);
 }
 
 template <typename Type_Val, typename Compare>

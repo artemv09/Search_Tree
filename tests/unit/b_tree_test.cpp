@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <string>
 #include <functional>
 #include <initializer_list>
 #include <optional>
@@ -21,7 +22,7 @@ TEST(BTreeTest, Insert_One)
     search_tools::B_Tree<int> container(2);
     container.insert(2);
 
-    EXPECT_EQ(container.select(1), std::optional<int>{2});
+    EXPECT_EQ(container.select(1).value().get(), 2);
     EXPECT_EQ(container.select(0), std::nullopt);
     EXPECT_EQ(container.select(2), std::nullopt);
 }
@@ -34,9 +35,9 @@ TEST(BTreeTest, Unsorted_Insert)
         container.insert(key);
     }
 
-    EXPECT_EQ(container.select(1), std::optional<int>{-1});
-    EXPECT_EQ(container.select(2), std::optional<int>{2});
-    EXPECT_EQ(container.select(3), std::optional<int>{8});
+    EXPECT_EQ(container.select(1).value().get(), -1);
+    EXPECT_EQ(container.select(2).value().get(), 2);
+    EXPECT_EQ(container.select(3).value().get(), 8);
     EXPECT_EQ(container.select(4), std::nullopt);
 }
 
@@ -46,7 +47,7 @@ TEST(BTreeTest, No_Duplicates)
     container.insert(2);
     container.insert(2);
 
-    EXPECT_EQ(container.select(1), std::optional<int>{2});
+    EXPECT_EQ(container.select(1).value().get(), 2);
     EXPECT_EQ(container.select(2), std::nullopt);
     EXPECT_EQ(container.count_less(3), 1u);
 }
@@ -103,9 +104,9 @@ TEST(BTreeTest, Descending_Order)
         container.insert(key);
     }
 
-    EXPECT_EQ(container.select(1), std::optional<int>{8});
-    EXPECT_EQ(container.select(2), std::optional<int>{2});
-    EXPECT_EQ(container.select(3), std::optional<int>{-1});
+    EXPECT_EQ(container.select(1).value().get(), 8);
+    EXPECT_EQ(container.select(2).value().get(), 2);
+    EXPECT_EQ(container.select(3).value().get(), -1);
     EXPECT_EQ(container.select(4), std::nullopt);
     // With std::greater, keys larger than x come before x
     EXPECT_EQ(container.count_less(9), 0u);
@@ -130,14 +131,14 @@ TEST(BTreeTest, Node_Splits)
     }
     container.insert(4);
 
-    EXPECT_EQ(container.select(1), std::optional<int>{1});
-    EXPECT_EQ(container.select(2), std::optional<int>{2});
-    EXPECT_EQ(container.select(3), std::optional<int>{3});
-    EXPECT_EQ(container.select(4), std::optional<int>{4});
-    EXPECT_EQ(container.select(5), std::optional<int>{5});
-    EXPECT_EQ(container.select(6), std::optional<int>{6});
-    EXPECT_EQ(container.select(7), std::optional<int>{7});
-    EXPECT_EQ(container.select(8), std::optional<int>{8});
+    EXPECT_EQ(container.select(1).value().get(), 1);
+    EXPECT_EQ(container.select(2).value().get(), 2);
+    EXPECT_EQ(container.select(3).value().get(), 3);
+    EXPECT_EQ(container.select(4).value().get(), 4);
+    EXPECT_EQ(container.select(5).value().get(), 5);
+    EXPECT_EQ(container.select(6).value().get(), 6);
+    EXPECT_EQ(container.select(7).value().get(), 7);
+    EXPECT_EQ(container.select(8).value().get(), 8);
     EXPECT_EQ(container.select(9), std::nullopt);
 
     EXPECT_EQ(container.count_less(1), 0u);

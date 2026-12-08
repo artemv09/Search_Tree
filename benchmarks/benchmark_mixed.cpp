@@ -11,8 +11,7 @@
 #include <random>
 #include <stdexcept>
 #include <string>
-#include <type_traits>
-#include <utility>
+#include <type_traits> // IWYU pragma: keep  // std::is_same_v
 #include <vector>
 
 #include "b_tree.hpp"
@@ -23,7 +22,6 @@
 namespace
 {
 
-// Key order and query type are independent of the insertion percentage
 enum class Pattern
 {
     Increasing,
@@ -228,7 +226,7 @@ std::uint64_t execute_query(const Container& container, const Command& command, 
             {
                 throw std::logic_error("select вернул nullopt для допустимого индекса");
             }
-            return static_cast<std::uint64_t>(*value);
+            return static_cast<std::uint64_t>(value->get());
         }
         case Query::CountLess:
             return container.count_less(command.key);
@@ -270,7 +268,7 @@ void validate_workload(const Workload& workload, Query query, std::size_t degree
     for (std::size_t i = 0; i < ordered.size(); ++i)
     {
         const auto value = container.select(i + 1);
-        if (!value || *value != ordered[i])
+        if (!value || value->get() != ordered[i])
         {
             throw std::logic_error("Неверный итоговый набор ключей");
         }
@@ -469,7 +467,6 @@ void add_default(std::vector<std::string>& arguments, const std::string& flag,
 
 } // namespace
 
-// Parse the suite options and forward the standard benchmark flags to Google Benchmark
 int main(int argc, char** argv)
 try
 {

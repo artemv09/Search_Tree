@@ -2,6 +2,8 @@
 #include <cstdlib>
 #include <optional>
 #include <sstream>
+#include <string>
+#include <functional>
 
 #include "../../apps/command_runner.hpp"
 #include "sorted_vector.hpp"
@@ -42,9 +44,9 @@ TEST(CommandRunnerTest, Insert_Without_Output)
     EXPECT_EQ(search_tree_apps::run_commands(container, commands, results, errors), EXIT_SUCCESS);
     EXPECT_TRUE(results.str().empty());
     EXPECT_TRUE(errors.str().empty());
-    EXPECT_EQ(container.select(1), std::optional<int>{-1});
-    EXPECT_EQ(container.select(2), std::optional<int>{2});
-    EXPECT_EQ(container.select(3), std::optional<int>{8});
+    EXPECT_EQ(container.select(1).value().get(), -1);
+    EXPECT_EQ(container.select(2).value().get(), 2);
+    EXPECT_EQ(container.select(3).value().get(), 8);
     EXPECT_EQ(container.select(4), std::nullopt);
 }
 
@@ -58,7 +60,7 @@ TEST(CommandRunnerTest, Stop_On_Error)
     EXPECT_EQ(search_tree_apps::run_commands(container, commands, results, errors), EXIT_FAILURE);
     EXPECT_FALSE(errors.str().empty());
     EXPECT_TRUE(results.str().empty());
-    EXPECT_EQ(container.select(1), std::optional<int>{2});
+    EXPECT_EQ(container.select(1).value().get(), 2);
     EXPECT_EQ(container.select(2), std::nullopt);
 }
 
@@ -72,7 +74,7 @@ TEST(CommandRunnerTest, Invalid_Select)
     EXPECT_EQ(search_tree_apps::run_commands(container, commands, results, errors), EXIT_FAILURE);
     EXPECT_FALSE(errors.str().empty());
     EXPECT_TRUE(results.str().empty());
-    EXPECT_EQ(container.select(1), std::optional<int>{2});
+    EXPECT_EQ(container.select(1).value().get(), 2);
     EXPECT_EQ(container.select(2), std::nullopt);
 }
 
@@ -86,6 +88,6 @@ TEST(CommandRunnerTest, Reverse_Range)
     EXPECT_EQ(search_tree_apps::run_commands(container, commands, results, errors), EXIT_SUCCESS);
     EXPECT_TRUE(errors.str().empty());
     EXPECT_EQ(results.str(), "0\n");
-    EXPECT_EQ(container.select(1), std::optional<int>{2});
-    EXPECT_EQ(container.select(2), std::optional<int>{8});
+    EXPECT_EQ(container.select(1).value().get(), 2);
+    EXPECT_EQ(container.select(2).value().get(), 8);
 }

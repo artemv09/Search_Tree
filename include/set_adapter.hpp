@@ -6,7 +6,7 @@
 #include <functional>
 #include <optional>
 #include <set>
-#include <utility>
+#include <utility> // IWYU pragma: keep  // std::move
 
 namespace search_tools
 {
@@ -18,6 +18,8 @@ class Set_Adapter : private std::set<Type_Val, Compare>
     using Base = std::set<Type_Val, Compare>;
 
   public:
+    using key_type = Type_Val;
+
     Set_Adapter(Compare comp = Compare{}) : Base(std::move(comp))
     {
     }
@@ -32,7 +34,8 @@ class Set_Adapter : private std::set<Type_Val, Compare>
     [[nodiscard]] std::size_t range_count(const Type_Val& l, const Type_Val& r) const;
 
     // Return the i-th key in comparator order
-    [[nodiscard]] std::optional<Type_Val> select(std::size_t i) const;
+    // Insertions preserve the reference while its element is alive.
+    [[nodiscard]] std::optional<std::reference_wrapper<const Type_Val>> select(std::size_t i) const;
 
     // Count keys that precede x
     [[nodiscard]] std::size_t count_less(const Type_Val& x) const;
@@ -58,14 +61,16 @@ template <typename Type_Val, typename Compare>
 }
 
 template <typename Type_Val, typename Compare>
-[[nodiscard]] std::optional<Type_Val> Set_Adapter<Type_Val, Compare>::select(std::size_t i) const
+[[nodiscard]] std::optional<std::reference_wrapper<const Type_Val>>
+Set_Adapter<Type_Val, Compare>::select(std::size_t i) const
 {
     if (i == 0 || i > Base::size())
     {
         return std::nullopt;
     }
 
-    return *std::next(Base::cbegin(), static_cast<typename Base::difference_type>(i - 1));
+    return std::cref(
+        *std::next(Base::cbegin(), static_cast<typename Base::difference_type>(i - 1)));
 }
 
 template <typename Type_Val, typename Compare>

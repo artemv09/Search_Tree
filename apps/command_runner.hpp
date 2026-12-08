@@ -1,7 +1,6 @@
 #ifndef SEARCH_TREE_COMMAND_RUNNER_HPP
 #define SEARCH_TREE_COMMAND_RUNNER_HPP
 
-#include <cstddef>
 #include <cstdlib>
 #include <exception>
 #include <iostream>
@@ -13,10 +12,9 @@ namespace search_tree_apps
 {
 
 template <typename Container>
-[[nodiscard]] bool execution_command(Container& container, const input::Parsed_Command& command,
-                                     std::ostream& results)
+[[nodiscard]] bool execution_command(Container& container, const input::Parsed_Command& command,std::ostream& results)
 {
-    using Key = typename decltype(container.select(command.index_one_based))::value_type;
+    using Key = typename Container::key_type;
 
     switch (command.type)
     {
@@ -33,7 +31,7 @@ template <typename Container>
             {
                 return false;
             }
-            results << *value;
+            results << value->get();
             break;
         }
         case input::Command::CountLess:
@@ -52,8 +50,7 @@ template <typename Container>
 }
 
 template <typename Container>
-int run_commands(Container& container, std::istream& commands, std::ostream& results,
-                 std::ostream& errors)
+int run_commands(Container& container, std::istream& commands, std::ostream& results,std::ostream& errors)
 {
     for (std::size_t command_number = 1;; ++command_number)
     {

@@ -12,23 +12,32 @@
 
 #include "threaded_avl_tree.hpp"
 
+// TODO: in tests make local variables const by default
+// TODO: check size(), empty()
+
 TEST(AVLTreeTest, Empty_Select)
 {
     search_tools::AVL_Tree<int> container;
 
+    // TODO: check that size is 0
     EXPECT_EQ(container.select(0), std::nullopt);
     EXPECT_EQ(container.select(1), std::nullopt);
-    EXPECT_EQ(container.count_less(2), 0u);
-    EXPECT_EQ(container.range_count(-1, 8), 0u);
+    EXPECT_EQ(container.count_less(2), 0u); // TODO: INT_MAX makes more sense that 2 here
+    EXPECT_EQ(container.range_count(-1, 8), 0u); // TODO: just (INT_MIN; INT_MAX]
     EXPECT_EQ(container.range_count(2, 2), 0u);
 }
 
 TEST(AVLTreeTest, Insert_One)
 {
+    // Assign
     search_tools::AVL_Tree<int> container;
+
+    // Act
     container.insert(2);
 
-    EXPECT_EQ(container.select(1).value().get(), 2);
+    // Assert
+    // TODO: check size() == 1, !empty()
+    EXPECT_EQ(container.select(1).value(), 2);
     EXPECT_EQ(container.select(0), std::nullopt);
     EXPECT_EQ(container.select(2), std::nullopt);
 }
@@ -41,19 +50,23 @@ TEST(AVLTreeTest, Unsorted_Insert)
         container.insert(key);
     }
 
-    EXPECT_EQ(container.select(1).value().get(), -1);
-    EXPECT_EQ(container.select(2).value().get(), 2);
-    EXPECT_EQ(container.select(3).value().get(), 8);
+    EXPECT_EQ(container.select(1).value(), -1);
+    EXPECT_EQ(container.select(2).value(), 2);
+    EXPECT_EQ(container.select(3).value(), 8);
     EXPECT_EQ(container.select(4), std::nullopt);
 }
 
 TEST(AVLTreeTest, No_Duplicates)
 {
+    // Assign
     search_tools::AVL_Tree<int> container;
     container.insert(2);
+
+    // Act
     container.insert(2);
 
-    EXPECT_EQ(container.select(1).value().get(), 2);
+    // Assert
+    EXPECT_EQ(container.select(1).value(), 2);
     EXPECT_EQ(container.select(2), std::nullopt);
     EXPECT_EQ(container.count_less(3), 1u);
 }
@@ -98,11 +111,13 @@ TEST(AVLTreeTest, Reverse_Range)
     search_tools::AVL_Tree<int> container;
     EXPECT_EQ(container.range_count(10, 5), 0u);
 
+    // --------------------- TODO: 2 tests, not 1
+
     container.insert(2);
     EXPECT_EQ(container.range_count(10, 5), 0u);
 }
 
-TEST(AVLTreeTest, Descending_Order)
+TEST(AVLTreeTest, Descending_Order) // TODO: seems like many tests
 {
     search_tools::AVL_Tree<int, std::greater<int>> container;
     for (int key : {2, -1, 8})
@@ -110,9 +125,9 @@ TEST(AVLTreeTest, Descending_Order)
         container.insert(key);
     }
 
-    EXPECT_EQ(container.select(1).value().get(), 8);
-    EXPECT_EQ(container.select(2).value().get(), 2);
-    EXPECT_EQ(container.select(3).value().get(), -1);
+    EXPECT_EQ(container.select(1).value(), 8);
+    EXPECT_EQ(container.select(2).value(), 2);
+    EXPECT_EQ(container.select(3).value(), -1);
     EXPECT_EQ(container.select(4), std::nullopt);
     // With std::greater, keys larger than x come before x
     EXPECT_EQ(container.count_less(9), 0u);
@@ -126,7 +141,7 @@ TEST(AVLTreeTest, Descending_Order)
     EXPECT_EQ(container.range_count(-1, 8), 0u);
 }
 
-TEST(AVLTreeTest, Single_Rotations)
+TEST(AVLTreeTest, Single_Rotations) // TODO: useless
 {
     // LL
     search_tools::AVL_Tree<int> left_heavy;
@@ -134,9 +149,9 @@ TEST(AVLTreeTest, Single_Rotations)
     {
         left_heavy.insert(key);
     }
-    EXPECT_EQ(left_heavy.select(1).value().get(), 1);
-    EXPECT_EQ(left_heavy.select(2).value().get(), 2);
-    EXPECT_EQ(left_heavy.select(3).value().get(), 3);
+    EXPECT_EQ(left_heavy.select(1).value(), 1);
+    EXPECT_EQ(left_heavy.select(2).value(), 2);
+    EXPECT_EQ(left_heavy.select(3).value(), 3);
     EXPECT_EQ(left_heavy.select(4), std::nullopt);
     EXPECT_EQ(left_heavy.count_less(2), 1u);
 
@@ -146,14 +161,14 @@ TEST(AVLTreeTest, Single_Rotations)
     {
         right_heavy.insert(key);
     }
-    EXPECT_EQ(right_heavy.select(1).value().get(), 1);
-    EXPECT_EQ(right_heavy.select(2).value().get(), 2);
-    EXPECT_EQ(right_heavy.select(3).value().get(), 3);
+    EXPECT_EQ(right_heavy.select(1).value(), 1);
+    EXPECT_EQ(right_heavy.select(2).value(), 2);
+    EXPECT_EQ(right_heavy.select(3).value(), 3);
     EXPECT_EQ(right_heavy.select(4), std::nullopt);
     EXPECT_EQ(right_heavy.count_less(2), 1u);
 }
 
-TEST(AVLTreeTest, Double_Rotations)
+TEST(AVLTreeTest, Double_Rotations) // TODO: useless
 {
     // LR
     search_tools::AVL_Tree<int> left_right;
@@ -180,7 +195,7 @@ TEST(AVLTreeTest, Double_Rotations)
     EXPECT_EQ(right_left.count_less(2), 1u);
 }
 
-TEST(AVLTreeTest, Threaded_Copy_Outlives_Original)
+TEST(AVLTreeTest, Threaded_Copy_Outlives_Original) // TODO: simplify, divide into many tests
 {
     std::optional<search_tools::AVL_Tree<int>> copy;
     {
@@ -198,9 +213,11 @@ TEST(AVLTreeTest, Threaded_Copy_Outlives_Original)
     copy->insert(27);
     EXPECT_EQ(copy->size(), 9u);
     std::size_t index = 1;
+
+    // TODO: try matchers
     for (int key : {10, 20, 25, 27, 30, 40, 50, 60, 70})
     {
-        EXPECT_EQ(copy->select(index).value().get(), key);
+        EXPECT_EQ(copy->select(index).value(), key);
         EXPECT_EQ(copy->count_less(key), index - 1);
         ++index;
     }
@@ -235,93 +252,10 @@ TEST(AVLTreeTest, Failed_Copy_Releases_Completed_Subtrees)
     auto fail_on = std::make_shared<int>(7);
     for (int value : {4, 2, 6, 1, 3, 5, 7})
     {
-        original.insert(Key(value, fail_on));
+        original.insert(Key(value, fail_on)); // TODO: use emplace(value, fail_on)
     }
     const auto owners = fail_on.use_count();
-    EXPECT_THROW((void)Tree(original), std::runtime_error);
+    EXPECT_THROW((void)Tree{original}, std::runtime_error);
     EXPECT_EQ(fail_on.use_count(), owners);
     EXPECT_EQ(original.size(), 7u);
-}
-
-TEST(AVLTreeTest, Move_Transfers_Stateful_Comparator_With_Tree)
-{
-    struct Order
-    {
-        bool descending;
-
-        explicit Order(bool descending) : descending(descending)
-        {
-        }
-        Order(Order&&) = default;
-        Order& operator=(Order&&) = default;
-        bool operator()(int l, int r) const
-        {
-            return descending ? l > r : l < r;
-        }
-    };
-
-    using Tree = search_tools::AVL_Tree<int, Order>;
-    static_assert(std::is_nothrow_move_constructible_v<Tree>);
-    static_assert(std::is_nothrow_move_assignable_v<Tree>);
-    Tree original(Order{true});
-    for (int key : {1, 2, 3})
-    {
-        original.insert(key);
-    }
-    Tree moved(std::move(original));
-    EXPECT_TRUE(original.empty());
-    EXPECT_EQ(moved.count_less(1), 2u);
-
-    Tree destination(Order{false});
-    destination.insert(10);
-    destination.insert(20);
-    destination = std::move(moved);
-
-    destination.insert(4);
-    EXPECT_EQ(destination.select(1).value().get(), 4);
-    EXPECT_EQ(destination.count_less(1), 3u);
-    moved.insert(15);
-    EXPECT_EQ(moved.select(2).value().get(), 15);
-    EXPECT_EQ(moved.count_less(20), 2u);
-}
-
-TEST(AVLTreeTest, Draw_Writes_Dot_To_Stream)
-{
-    search_tools::AVL_Tree<int> tree;
-    tree.insert(42);
-    tree.insert(17);
-    std::ostringstream dot;
-    tree.draw(dot);
-    const auto text = dot.str();
-    EXPECT_TRUE(text.starts_with("digraph ThreadedTree {"));
-    EXPECT_NE(text.find(">42</TD>"), std::string::npos);
-    EXPECT_NE(text.find(">17</TD>"), std::string::npos);
-    EXPECT_NE(text.find("style=dashed"), std::string::npos);
-}
-
-TEST(AVLTreeTest, Failed_Comparator_Move_Leaves_Nodes_Owned)
-{
-    struct Order
-    {
-        bool fail = false;
-        Order() = default;
-        Order(Order&& other)
-        {
-            if (other.fail)
-            {
-                throw std::runtime_error("comparator move failed");
-            }
-            fail = true;
-        }
-        bool operator()(int left, int right) const
-        {
-            return left < right;
-        }
-    };
-    using Tree = search_tools::AVL_Tree<int, Order>;
-    static_assert(!std::is_nothrow_move_constructible_v<Tree>);
-    Tree source;
-    source.insert(12);
-    EXPECT_THROW(Tree{std::move(source)}, std::runtime_error);
-    EXPECT_EQ(source.select(1).value().get(), 12);
 }

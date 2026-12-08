@@ -6,7 +6,7 @@
 #include <functional>
 #include <optional>
 #include <set>
-#include <utility> // IWYU pragma: keep  // std::move
+#include <utility>
 
 namespace search_tools
 {

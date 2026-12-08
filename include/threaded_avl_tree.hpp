@@ -4,10 +4,10 @@
 #include <cstddef>
 #include <filesystem>
 #include <functional>
-#include <algorithm> // IWYU pragma: keep  // std::max
+#include <algorithm>
 #include <optional>
-#include <iosfwd>      // IWYU pragma: keep  // std::ostream
-#include <type_traits> // IWYU pragma: keep  // conditional noexcept
+#include <iosfwd>     
+#include <type_traits> 
 #include <memory>
 #include <utility>
 
@@ -70,10 +70,10 @@ template <typename Type_Val, typename Compare = std::less<Type_Val>> class AVL_T
   private:
     enum class Search_Status
     {
-        Found,        // Key found
-        Insert_Left,  // Insert as the left child of the parent found by the search
-        Insert_Right, // Insert as the right child of the parent found by the search
-        Empty_Tree    // The new node becomes the root of the empty tree
+        Found,        
+        Insert_Left,  
+        Insert_Right, 
+        Empty_Tree    
     };
 
     enum class Link_Type : bool
@@ -164,7 +164,7 @@ void AVL_Tree<Type_Val, Compare>::insert(Type_Val val)
             break;
         case Search_Status::Insert_Left:
         {
-            Node* new_node = new Node(std::move(val));
+            auto* new_node = new Node(std::move(val));
 
             new_node->parent_ = parent;
 
@@ -180,7 +180,7 @@ void AVL_Tree<Type_Val, Compare>::insert(Type_Val val)
 
         case Search_Status::Insert_Right:
         {
-            Node* new_node = new Node(std::move(val));
+            auto* new_node = new Node(std::move(val));
 
             new_node->parent_ = parent;
 
@@ -541,9 +541,9 @@ AVL_Tree<Type_Val, Compare>::copy_subtree(const Node* source, Node* parent, Node
 }
 
 template <typename Type_Val, typename Compare>
-AVL_Tree<Type_Val, Compare>::AVL_Tree(const AVL_Tree& other) : AVL_Tree(other.comp_)
+AVL_Tree<Type_Val, Compare>::AVL_Tree(const AVL_Tree& other)
+    : comp_(other.comp_), root_{copy_subtree(other.root_, nullptr, nullptr, nullptr)}
 {
-    root_ = copy_subtree(other.root_, nullptr, nullptr, nullptr);
 }
 
 template <typename Type_Val, typename Compare>

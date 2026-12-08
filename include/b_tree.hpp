@@ -8,7 +8,9 @@
 #include <optional>
 #include <memory>
 #include <stdexcept>
-#include <utility> // IWYU pragma: keep  // std::move and std::swap
+#include <string>
+#include <iosfwd>
+#include <utility> 
 
 #include "tree_graphviz.hpp"
 
@@ -40,17 +42,16 @@ template <typename Type_Val, typename Compare = std::less<Type_Val>> class B_Tre
             value_.reserve(2 * t - 1);
             children_.reserve(2 * t);
         }
+
+        void split_child(std::size_t child_index, std::size_t t);
+        [[nodiscard]] bool insert_not_full(const Type_Val& val, std::size_t t, Compare& comp);
     };
 
-    std::unique_ptr<Node> root_ = nullptr;
     std::size_t t;
-    Compare comp_;
+    [[no_unique_address]] Compare comp_;
+    std::unique_ptr<Node> root_ = nullptr;
 
-    void split_child(Node& parent,
-                     std::size_t child_index); // The parent must have room for another key
-
-    [[nodiscard]] bool insert_not_full(Node& node, const Type_Val& val);
-
+    std::unique_ptr<Node> copy_subtree(const Node* source, Node* parent) const;
     std::size_t count_less_equal(Type_Val x) const;
 
   public:
@@ -60,7 +61,7 @@ template <typename Type_Val, typename Compare = std::less<Type_Val>> class B_Tre
     {
         if (t < 2)
         {
-            throw std::invalid_argument("недопустимая минимальная степень B-дерева");
+            throw std::invalid_argument("B-tree minimum degree must be at least 2, got " + std::to_string(t));
         }
     }
 
@@ -91,7 +92,10 @@ template <typename Type_Val, typename Compare = std::less<Type_Val>> class B_Tre
 
     [[nodiscard]] std::size_t count_less(const Type_Val& x) const;
 
-    std::unique_ptr<Node> copy_subtree(const Node* source, Node* parent);
+    void draw(std::ostream& output) const
+    {
+        graphiviz::write_b_tree_dot(root_.get(), output);
+    }
 
     void draw() const
     {
@@ -117,10 +121,10 @@ template <typename Type_Val, typename Compare> void B_Tree<Type_Val, Compare>::i
 
         root_ = std::move(new_root);
 
-        split_child(*root_, 0);
+        root_->split_child(0, t);
     }
 
-    static_cast<void>(insert_not_full(*root_, val));
+    static_cast<void>(root_->insert_not_full(val, t, comp_));
 }
 
 template <typename Type_Val, typename Compare>
@@ -213,17 +217,16 @@ template <typename Type_Val, typename Compare>
 }
 
 template <typename Type_Val, typename Compare>
-void B_Tree<Type_Val, Compare>::split_child(
-    Node& parent, std::size_t child_index) // The parent must have room for another key
+void B_Tree<Type_Val, Compare>::Node::split_child(std::size_t child_index, std::size_t t)
 {
-    Node* node_child = parent.children_.at(child_index).get();
+    Node* node_child = children_.at(child_index).get();
 
     auto right_child = std::make_unique<Node>(t);
 
-    right_child->parent_ = &parent;
+    right_child->parent_ = this;
     right_child->value_.assign(node_child->value_.begin() + t, node_child->value_.end());
 
-    parent.value_.insert(parent.value_.begin() + child_index, node_child->value_[t - 1]);
+    value_.insert(value_.begin() + child_index, node_child->value_[t - 1]);
     node_child->value_.erase(node_child->value_.begin() + t - 1, node_child->value_.end());
 
     if (!node_child->children_.empty())
@@ -251,50 +254,49 @@ void B_Tree<Type_Val, Compare>::split_child(
         right_child->subtree_size_ += child->subtree_size_;
     }
 
-    parent.children_.insert(parent.children_.begin() + child_index + 1, std::move(right_child));
+    children_.insert(children_.begin() + child_index + 1, std::move(right_child));
 }
 
 template <typename Type_Val, typename Compare>
-[[nodiscard]] bool B_Tree<Type_Val, Compare>::insert_not_full(Node& node, const Type_Val& val)
+bool B_Tree<Type_Val, Compare>::Node::insert_not_full(const Type_Val& val, std::size_t t,
+                                                      Compare& comp)
 {
-    const auto it_insertion_point =
-        std::lower_bound(node.value_.begin(), node.value_.end(), val, comp_);
+    const auto it_insertion_point = std::lower_bound(value_.begin(), value_.end(), val, comp);
 
-    if (it_insertion_point != node.value_.end() && !comp_(val, *it_insertion_point))
+    if (it_insertion_point != value_.end() && !comp(val, *it_insertion_point))
     {
         return false;
     }
 
-    if (node.children_.empty())
+    if (children_.empty())
     {
-        node.value_.insert(it_insertion_point, val);
-        ++node.subtree_size_;
+        value_.insert(it_insertion_point, val);
+        ++subtree_size_;
         return true;
     }
 
-    std::size_t child_index = static_cast<std::size_t>(it_insertion_point - node.value_.begin());
+    std::size_t child_index = static_cast<std::size_t>(it_insertion_point - value_.begin());
 
-    if (node.children_.at(child_index)->value_.size() == 2 * t - 1)
+    if (children_.at(child_index)->value_.size() == 2 * t - 1)
     {
-        split_child(node, child_index);
-
-        if (comp_(node.value_.at(child_index), val))
+        split_child(child_index, t);
+        const auto& median = value_.at(child_index);
+        if (comp(median, val))
         {
             ++child_index;
         }
-        else if (!comp_(val, node.value_.at(child_index)) &&
-                 !comp_(node.value_.at(child_index), val))
+        else if (!comp(val, median))
         {
             return false;
         }
     }
 
-    if (!insert_not_full(*node.children_.at(child_index), val))
+    if (!children_.at(child_index)->insert_not_full(val, t, comp))
     {
         return false;
     }
 
-    ++node.subtree_size_;
+    ++subtree_size_;
     return true;
 }
 
@@ -316,13 +318,12 @@ std::size_t B_Tree<Type_Val, Compare>::count_less_equal(Type_Val x) const
 
         for (; key_index < size_val; ++key_index)
         {
-            const std::size_t child_size = node->children_.at(key_index)->subtree_size_;
-
             if (comp_(x, node->value_.at(key_index)))
             {
                 break;
             }
 
+            const std::size_t child_size = node->children_.at(key_index)->subtree_size_;
             count_min_ell += child_size + 1;
         }
 
@@ -337,7 +338,7 @@ std::size_t B_Tree<Type_Val, Compare>::count_less_equal(Type_Val x) const
 
 template <typename Type_Val, typename Compare>
 std::unique_ptr<typename B_Tree<Type_Val, Compare>::Node>
-B_Tree<Type_Val, Compare>::copy_subtree(const Node* source, Node* parent)
+B_Tree<Type_Val, Compare>::copy_subtree(const Node* source, Node* parent) const
 {
     if (source == nullptr)
     {
@@ -359,9 +360,9 @@ B_Tree<Type_Val, Compare>::copy_subtree(const Node* source, Node* parent)
 }
 
 template <typename Type_Val, typename Compare>
-B_Tree<Type_Val, Compare>::B_Tree(const B_Tree& other) : B_Tree(other.t, other.comp_)
+B_Tree<Type_Val, Compare>::B_Tree(const B_Tree& other)
+    : t(other.t), comp_(other.comp_), root_(copy_subtree(other.root_.get(), nullptr))
 {
-    root_ = copy_subtree(other.root_.get(), nullptr);
 }
 
 template <typename Type_Val, typename Compare>
@@ -372,9 +373,9 @@ B_Tree<Type_Val, Compare>& B_Tree<Type_Val, Compare>::operator=(const B_Tree& ot
 }
 
 template <typename Type_Val, typename Compare>
-B_Tree<Type_Val, Compare>::B_Tree(B_Tree&& other) : B_Tree(other.t, std::move(other.comp_))
+B_Tree<Type_Val, Compare>::B_Tree(B_Tree&& other)
+    : t(other.t), comp_(std::move(other.comp_)), root_(std::move(other.root_))
 {
-    root_ = std::move(other.root_);
 }
 
 template <typename Type_Val, typename Compare>

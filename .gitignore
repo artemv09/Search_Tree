@@ -3,4 +3,5 @@ graphiviz/b_tree.dot
 graphiviz/tree.dot
 graphiviz/tree.svg
 graphiviz/b_tree.svg
-
+AGENTS.md
+# add .cache

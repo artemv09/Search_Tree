@@ -77,11 +77,11 @@ const char* pattern_name(Pattern pattern)
         case Pattern::Random:
             return "Random";
     }
-    throw std::invalid_argument("Неизвестный паттерн");
+    throw std::invalid_argument("Неизвестный паттерн"); 
 }
 
 // Return the query family name, with a single family for insert-only workloads
-const char* query_name(Query query)
+const char* query_name(Query query) // TODO: return std::string_view
 {
     switch (query)
     {
@@ -107,7 +107,7 @@ std::vector<int> make_keys(const Configuration& config, std::size_t insertions)
 
     for (std::size_t i = 0; i < insertions; ++i)
     {
-        keys[i] = static_cast<int>(config.duplicates ? i / 2 + 1 : i + 1);
+        keys[i] = 1 + static_cast<int>(config.duplicates ? i / 2 : i);
     }
     if (config.pattern == Pattern::Decreasing)
     {

@@ -1,4 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE BOOL "Generate compile_commands.json for editor tooling")
 project(Search_Tree LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
